@@ -381,8 +381,28 @@ fn needs_reindex(err: &anyhow::Error) -> bool {
     })
 }
 
-#[tokio::main]
-async fn main() {
+/// Stack for every runtime thread, workers and the blocking pool alike (ingest and API reads
+/// run in `spawn_blocking`). Parsing an ErgoTree with the node's `ergo-ser` recurses once per
+/// nesting level, up to the consensus cap of 110: a release build needs about 1 MiB for that
+/// and tokio's default is 2 MiB. Stack pages that are never touched cost no memory.
+const THREAD_STACK: usize = 8 * 1024 * 1024;
+
+fn main() {
+    let runtime = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .thread_stack_size(THREAD_STACK)
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(e) => {
+            eprintln!("could not start the async runtime: {e}");
+            std::process::exit(2);
+        }
+    };
+    runtime.block_on(async_main());
+}
+
+async fn async_main() {
     let config_path = match parse_args(std::env::args().skip(1)) {
         Ok(path) => path,
         Err(e) => {

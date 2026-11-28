@@ -280,6 +280,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "771fe0050b883fcc3ea2359b1a96bcfbc090b7116eae7c3c512c7a083fdf23d3"
 
 [[package]]
+name = "bs58"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bf88ba1141d185c399bee5288d850d63b8369520c1eafc32a0430b5b6c287bf4"
+dependencies = [
+ "tinyvec",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -556,7 +565,7 @@ dependencies = [
  "derive_more",
  "elliptic-curve 0.12.3",
  "k256",
- "num-bigint",
+ "num-bigint 0.4.8",
  "num-traits",
  "serde",
  "serde_json",
@@ -586,7 +595,7 @@ dependencies = [
  "itertools",
  "k256",
  "lazy_static",
- "num-bigint",
+ "num-bigint 0.4.8",
  "pbkdf2",
  "rand 0.8.8",
  "serde",
@@ -630,13 +639,35 @@ dependencies = [
  "ergo-chain-types",
  "ergo-merkle-tree",
  "ergotree-ir",
- "num-bigint",
+ "num-bigint 0.4.8",
  "num-traits",
  "serde",
  "serde_json",
  "sigma-ser",
  "sigma-util",
  "thiserror 1.0.69",
+]
+
+[[package]]
+name = "ergo-primitives"
+version = "0.13.0"
+source = "git+https://github.com/arkadianet/ergo?rev=9d3ccaf9dcc3527e46de9f4aec8477356bddae74#9d3ccaf9dcc3527e46de9f4aec8477356bddae74"
+dependencies = [
+ "blake2",
+ "hex",
+ "thiserror 2.0.20",
+]
+
+[[package]]
+name = "ergo-ser"
+version = "0.13.0"
+source = "git+https://github.com/arkadianet/ergo?rev=9d3ccaf9dcc3527e46de9f4aec8477356bddae74#9d3ccaf9dcc3527e46de9f4aec8477356bddae74"
+dependencies = [
+ "bs58 0.5.1",
+ "ergo-primitives",
+ "indexmap 2.14.2",
+ "num-bigint 0.5.1",
+ "thiserror 2.0.20",
 ]
 
 [[package]]
@@ -675,7 +706,7 @@ dependencies = [
  "k256",
  "lazy_static",
  "miette",
- "num-bigint",
+ "num-bigint 0.4.8",
  "num-traits",
  "rand 0.8.8",
  "serde",
@@ -694,7 +725,7 @@ checksum = "d17f43b9f89f242a2c83ec72c71091b94e77c476deb80aebf0b174ecee4e8d3f"
 dependencies = [
  "base16",
  "bounded-vec",
- "bs58",
+ "bs58 0.4.0",
  "derive_more",
  "elliptic-curve 0.12.3",
  "ergo-chain-types",
@@ -703,7 +734,7 @@ dependencies = [
  "k256",
  "lazy_static",
  "miette",
- "num-bigint",
+ "num-bigint 0.4.8",
  "num-derive",
  "num-integer",
  "num-traits",
@@ -1184,6 +1215,8 @@ checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
 dependencies = [
  "equivalent",
  "hashbrown 0.17.1",
+ "serde",
+ "serde_core",
 ]
 
 [[package]]
@@ -1383,7 +1416,7 @@ version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35bd024e8b2ff75562e5f34e7f4905839deb4b22955ef5e73d2fea1b9813cb23"
 dependencies = [
- "num-bigint",
+ "num-bigint 0.4.8",
  "num-complex",
  "num-integer",
  "num-iter",
@@ -1400,6 +1433,16 @@ dependencies = [
  "num-integer",
  "num-traits",
  "serde",
+]
+
+[[package]]
+name = "num-bigint"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "93e7820bc0a80a0238e650327316f929ba18d5be054b647490a3a6a339f3e7c0"
+dependencies = [
+ "num-integer",
+ "num-traits",
 ]
 
 [[package]]
@@ -1447,7 +1490,7 @@ version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f83d14da390562dca69fc84082e73e548e1ad308d24accdedd2720017cb37824"
 dependencies = [
- "num-bigint",
+ "num-bigint 0.4.8",
  "num-integer",
  "num-traits",
 ]
@@ -3013,7 +3056,6 @@ name = "xp-store"
 version = "0.1.0"
 dependencies = [
  "blake2",
- "ergo-lib",
  "hex",
  "proptest",
  "redb",
@@ -3039,6 +3081,8 @@ version = "0.1.0"
 dependencies = [
  "blake2",
  "ergo-lib",
+ "ergo-primitives",
+ "ergo-ser",
  "hex",
  "serde_json",
  "thiserror 2.0.20",

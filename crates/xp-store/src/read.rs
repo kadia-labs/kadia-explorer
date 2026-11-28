@@ -6,8 +6,6 @@ use crate::keys::{k_prefix_gidx, k_rent, k_rich, k_u32, k_u64, prefix_range};
 use crate::rows::{BalanceRow, BoxRow, HeaderRow, TreeRow, TxRow};
 use crate::tables::*;
 use crate::{Store, StoreError};
-use ergo_lib::ergotree_ir::chain::address::{AddressEncoder, NetworkPrefix};
-use ergo_lib::ergotree_ir::serialization::SigmaSerializable;
 use redb::{ReadOnlyTable, ReadTransaction, ReadableTable};
 use std::ops::Bound;
 use xp_types::{Gidx, Hash32};
@@ -537,17 +535,9 @@ impl Reader {
     /// unparseable address and one whose tree was never indexed both return `Ok(None)`: the
     /// two cases are not distinguishable through this API.
     pub fn tree_by_address(&self, address: &str) -> Result<Option<Hash32>, StoreError> {
-        let Ok(addr) = AddressEncoder::new(NetworkPrefix::Mainnet).parse_address_from_str(address)
-        else {
+        let Ok(xp_types::TreeHash(hash)) = xp_wire::tree::address_tree_hash(address) else {
             return Ok(None);
         };
-        let Ok(tree) = addr.script() else {
-            return Ok(None);
-        };
-        let Ok(tree_bytes) = tree.sigma_serialize_bytes() else {
-            return Ok(None);
-        };
-        let hash = xp_wire::tree_hash(&tree_bytes).0;
         self.count_lookup(1, 1);
         let table = self.txn.open_table(ERGO_TREES)?;
         Ok(table.get(hash.as_slice())?.map(|_| hash))
