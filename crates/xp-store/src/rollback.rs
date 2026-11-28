@@ -141,7 +141,7 @@ impl Store {
             .register_cache_writer
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        let txn = self.db.begin_write()?;
+        let txn = crate::begin_write(&self.db)?;
         crate::token_search::prepare_write(&txn)?;
         crate::token_history::prepare_write(&txn)?;
         for h in (target + 1..=tip).rev() {

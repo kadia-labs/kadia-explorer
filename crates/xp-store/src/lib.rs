@@ -23,6 +23,17 @@ use std::path::Path;
 use tables::*;
 use xp_types::Hash32;
 
+/// Begins every write the store makes. Each commit made this way saves redb's allocator state
+/// (quick-repair, which implies two-phase commit), so reopening after a crash, an OOM kill or a
+/// SIGKILL loads that state instead of walking every page to rebuild it: a full repair of the
+/// 83 GB production store took hours (2026-11-28). A durable commit made without it deletes the
+/// saved state, so no write may bypass this.
+pub(crate) fn begin_write(db: &Database) -> Result<redb::WriteTransaction, StoreError> {
+    let mut txn = db.begin_write()?;
+    txn.set_quick_repair(true);
+    Ok(txn)
+}
+
 type Blake2b256 = Blake2b<U32>;
 
 /// Number of trailing block heights for which an [`rows::UndoRow`] is retained, bounding how
@@ -100,7 +111,7 @@ impl Store {
     ) -> Result<Store, StoreError> {
         use redb::ReadableTableMetadata;
         let db = Database::create(path)?;
-        let txn = db.begin_write()?;
+        let txn = begin_write(&db)?;
         for t in ALL {
             txn.open_table(t)?;
         }
@@ -228,7 +239,7 @@ impl Store {
     }
 
     fn seed_impl(&self, height: u32, id: Hash32, partial: bool) -> Result<(), StoreError> {
-        let txn = self.db.begin_write()?;
+        let txn = begin_write(&self.db)?;
         token_search::prepare_write(&txn)?;
         token_history::prepare_write(&txn)?;
         {

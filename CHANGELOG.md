@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fast recovery after a crash
+
+- `fix(store)`: every write saves redb's allocator state (quick-repair, with two-phase commit)
+  through one `begin_write` helper, so a store killed without closing (OOM kill, SIGKILL,
+  power loss) reopens by loading that state instead of a full repair, which walks every page.
+  A durable commit made without it deletes the saved state, so no write bypasses the helper.
+  Cost measured on a 4.3 GB store: a durable commit takes about 7 ms instead of 2 ms; at tip
+  that is one commit per block. `tests/quick_repair.rs` aborts a child process after a commit
+  and requires the reopen to need no repair, with a control that does need one.
+
 ### Clean store close on exit
 
 - `fix(explorer)`: exit waits up to 60 s for blocking work still holding the store, then
