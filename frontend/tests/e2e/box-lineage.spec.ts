@@ -146,7 +146,7 @@ test('genesis and unspent terminal states do not request a transaction', async (
 	expect(requests).toEqual([]);
 });
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia']) {
 	test(`lineage remains keyboard accessible without overflow at 320px in ${appearance}`, async ({
 		page
 	}) => {

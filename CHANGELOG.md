@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Kadia house style
+
+- `feat(frontend)`: the explorer takes the look of the other Kadia apps (kadia-web
+  `packages/ui/css/app.css`) and drops its four earlier styles: Original, Aurora, Atelier and
+  Prism.
+  - Kadia's product bar (Kadia, DEX, Governance, Lending, Portfolio, Oracle, Faucet, Docs,
+    Explorer) sits above a sticky cream app bar with the serif k, KADIA. and centred pill tabs.
+    Seven sections are tabs, and the other seven are under a More tab, by keyboard too.
+  - Cream paper and white cards, forest ink, a lime signal. Manrope headings over DM Sans
+    (self-hosted, SIL OFL 1.1). Tables have small mono column heads, and buttons and controls
+    are pills. The receipt's net-change card is one of Kadia's always-dark forest panels.
+  - Kadia's dark palette in dark mode. On phones the bottom tab bar stays the navigation, and
+    the product bar shows from 600px up.
+  - The Style button becomes Density (standard or compact). A saved earlier style is ignored.
+    The earlier styles' stylesheets (4,367 lines) and fonts (Space Grotesk, Instrument Serif,
+    Cormorant Garamond) are removed, as are Prism's spatial box-flow beams and its habit of
+    opening receipts on the box flow.
+  - Components still carry inert rules for the old styles' attribute values; they match
+    nothing now and can go in a later cleanup.
+- `fix(frontend)`: a hash-selected tab (`/address/…#rent`) stays fully revealed when the
+  web fonts arrive after the tab strip was scrolled to it. The strip now also watches the
+  selected tab's size, since a font swap widens the tabs without resizing the strip. An e2e
+  test delays the fonts by 1.5 s; before the fix the Rent tab ended 73% visible.
+
 ### Real addresses and templates for ErgoTree v3 contracts
 
 - `fix(store)`: `Store::reparse_fallback_trees` rewrites tree rows an ergo-lib build stored as

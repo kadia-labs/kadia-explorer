@@ -30,8 +30,11 @@
 				strip.scrollLeft += tabBounds.right - stripBounds.right;
 		};
 		reveal();
+		// The strip's box does not change when its tabs do, so the selected tab is watched too:
+		// a web font arriving after the first reveal widens the tabs and would clip it again.
 		const observer = new ResizeObserver(reveal);
 		observer.observe(strip);
+		observer.observe(selected);
 		return () => observer.disconnect();
 	});
 

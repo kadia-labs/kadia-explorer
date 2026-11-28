@@ -139,7 +139,7 @@ test('editing the standalone box selection removes loaded workflow evidence', as
 	await page.getByLabel('Deposit box ID', { exact: true }).fill('b'.repeat(64));
 	await expect(workflow).toHaveCount(0);
 });
-for (const appearance of ['original', 'aurora', 'atelier', 'prism']) {
+for (const appearance of ['kadia']) {
 	for (const theme of ['light', 'dark']) {
 		test(`Rosen ${appearance} ${theme} keeps evidence and controls usable at 320px`, async ({
 			page

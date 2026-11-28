@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { BLOCK_HEIGHTS, TIP } from './data.ts';
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia']) {
 	for (const theme of ['light', 'dark']) {
 		test(`${appearance} ${theme} homepage keeps pending activity beside desktop records and after the mobile block preview`, async ({
 			page

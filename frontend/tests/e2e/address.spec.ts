@@ -64,3 +64,18 @@ test('a known address shows its balance and per-tab lists', async ({ page }) => 
 		page.getByRole('list', { name: 'Scanned rent boxes' }).locator('li').first()
 	).toBeVisible();
 });
+
+test('the shared rent tab stays revealed when the web fonts arrive after it', async ({ page }) => {
+	// Late fonts widen the tabs after the strip was scrolled; the reveal has to follow.
+	await page.route('**/fonts/*.woff2', async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 1500));
+		await route.continue();
+	});
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`/address/${MOCK_ADDRESS}#rent`);
+	await page.waitForTimeout(2500);
+	const rentTab = page.getByRole('tab', { name: 'Rent', exact: true });
+	await expect(rentTab).toHaveAttribute('aria-selected', 'true');
+	await expect(rentTab).toBeInViewport({ ratio: 1 });
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});

@@ -8,17 +8,13 @@ test('density persists independently, changes real row spacing, and keeps keyboa
 	const html = page.locator('html');
 	await expect(html).toHaveAttribute('data-density', 'compact');
 	const row = page.locator('.table tbody tr').first();
-	await page.getByRole('button', { name: 'Appearance', exact: true }).click();
-	const dialog = page.getByRole('dialog', { name: 'Choose appearance' });
+	await page.getByRole('button', { name: 'Display density', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Display density' });
 	await expect(dialog.getByRole('radio', { name: 'Compact', exact: true })).toBeChecked();
 	await dialog.getByRole('radio', { name: 'Standard', exact: true }).check();
 	const standard = (await row.boundingBox())!.height;
 	await dialog.getByRole('radio', { name: 'Compact', exact: true }).check();
 	await expect(html).toHaveAttribute('data-density', 'compact');
-	await dialog.getByRole('radio', { name: 'Atelier', exact: true }).check();
-	await expect(html).toHaveAttribute('data-density', 'compact');
-	await dialog.getByRole('radio', { name: 'Prism', exact: true }).check();
-	await page.keyboard.press('Tab');
 	await expect(dialog.getByRole('radio', { name: 'Compact', exact: true })).toBeFocused();
 	await page.keyboard.press('Tab');
 	await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
@@ -28,13 +24,13 @@ test('density persists independently, changes real row spacing, and keeps keyboa
 	expect((await row.boundingBox())!.height).toBeLessThan(standard);
 	await page.reload();
 	await expect(html).toHaveAttribute('data-density', 'compact');
-	await expect(html).toHaveAttribute('data-appearance', 'prism');
+	await expect(html).toHaveAttribute('data-appearance', 'kadia');
 	await page.setViewportSize({ width: 390, height: 844 });
 	expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 	expect(
-		(await page.getByRole('button', { name: 'Appearance', exact: true }).boundingBox())!.height
+		(await page.getByRole('button', { name: 'Display density', exact: true }).boundingBox())!.height
 	).toBeGreaterThanOrEqual(44);
-	await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+	await page.getByRole('button', { name: 'Display density', exact: true }).click();
 	await dialog.getByRole('radio', { name: 'Standard', exact: true }).check();
 	await page.keyboard.press('Escape');
 	await page.reload();
@@ -45,11 +41,11 @@ test('invalid saved density falls back to compact and its selected control', asy
 	await page.addInitScript(() => localStorage.setItem('xp-density', 'invalid'));
 	await page.goto('/');
 	await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
-	await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+	await page.getByRole('button', { name: 'Display density', exact: true }).click();
 	await expect(page.getByRole('radio', { name: 'Compact', exact: true })).toBeChecked();
 });
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia']) {
 	for (const density of ['standard', 'compact']) {
 		for (const width of [390, 1440]) {
 			test(`${appearance} ${density} shows homepage records on the first screen at ${width}`, async ({
@@ -78,15 +74,15 @@ for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
 						.getByRole('searchbox', { name: 'Search', exact: true })
 						.boundingBox();
 					expect(search!.height).toBeGreaterThanOrEqual(44);
-					for (const name of ['Appearance', 'Toggle theme']) {
+					for (const name of ['Display density', 'Toggle theme']) {
 						const control = await page.getByRole('button', { name, exact: true }).boundingBox();
 						expect(control!.width).toBeGreaterThanOrEqual(44);
 						expect(control!.height).toBeGreaterThanOrEqual(44);
 					}
 				}
 				expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-				if (appearance === 'prism' && density === 'standard') {
-					await page.screenshot({ path: `../artifacts/density-prism-${width}.png` });
+				if (appearance === 'kadia' && density === 'standard') {
+					await page.screenshot({ path: `../artifacts/density-kadia-${width}.png` });
 				}
 			});
 		}

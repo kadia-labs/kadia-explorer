@@ -12,7 +12,6 @@
 	import Tabs from './Tabs.svelte';
 	import TransactionFlow from './TransactionFlow.svelte';
 	import { status } from '$lib/status/status.svelte';
-	import { appearance } from '$lib/theme/theme.svelte';
 
 	let {
 		tx,
@@ -26,7 +25,7 @@
 		refreshing?: boolean;
 	} = $props();
 	let chosenView = $state<string | null>(null);
-	const active = $derived(chosenView ?? (appearance.current === 'prism' ? 'flow' : 'receipt'));
+	const active = $derived(chosenView ?? 'receipt');
 	let selectedTree = $state('');
 	let evidence = $state<TxEvidence | null>(null);
 	let evidenceState = $state<'loading' | 'ready' | 'unavailable' | 'not-needed'>('not-needed');

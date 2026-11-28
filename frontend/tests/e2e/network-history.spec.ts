@@ -162,7 +162,7 @@ test('editing the selection cancels an in-flight result', async ({ page }) => {
 		page.getByRole('button', { name: 'Load network history', exact: true })
 	).toBeEnabled();
 });
-for (const appearance of ['original', 'aurora', 'atelier', 'prism']) {
+for (const appearance of ['kadia']) {
 	for (const viewport of [
 		{ width: 1440, height: 900 },
 		{ width: 390, height: 844 }

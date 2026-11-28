@@ -62,7 +62,7 @@ for (const theme of ['light', 'dark']) {
 	}
 }
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia']) {
 	test(`${appearance} desktop navigation keeps every section reachable at 900 by 500`, async ({
 		page
 	}) => {
@@ -74,35 +74,43 @@ for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
 		await page.goto('/status');
 		const nav = page.locator('.rail .nav');
 		const links = nav.getByRole('link');
-		await expect(links).toHaveCount(14);
-		for (const [full, compact] of [
-			['Storage rent', 'Rent'],
-			['Saved addresses', 'Saved'],
-			['Network history', 'Network'],
-			['API playground', 'API']
-		]) {
-			await expect(nav.getByRole('link', { name: full, exact: true })).toHaveText(
-				appearance === 'prism' || appearance === 'atelier' ? compact : full
-			);
-		}
+		// Seven tabs, and the other seven sections one More away, all by keyboard.
+		await expect(links).toHaveCount(7);
+		const more = nav.getByRole('button', { name: 'More', exact: true });
+		await expect(more).toBeInViewport({ ratio: 1 });
+		await expect(more).toHaveAttribute('aria-expanded', 'false');
 		await links.first().focus();
-		for (let index = 0; index < 14; index++) {
-			const link = links.nth(index);
-			await expect(link).toBeFocused();
-			await expect(link).toBeInViewport({ ratio: 1 });
-			const outline = await link.evaluate((element) => {
+		for (let index = 0; index < 7; index++) {
+			await expect(links.nth(index)).toBeFocused();
+			await expect(links.nth(index)).toBeInViewport({ ratio: 1 });
+			const outline = await links.nth(index).evaluate((element) => {
 				const style = getComputedStyle(element);
 				return { width: style.outlineWidth, style: style.outlineStyle };
 			});
 			expect(outline).toEqual({ width: '2px', style: 'solid' });
-			if (index < 13) await page.keyboard.press('Tab');
+			await page.keyboard.press('Tab');
 		}
-		if (appearance === 'original' || appearance === 'aurora') {
-			await expect(nav.getByText('Scroll ↕', { exact: true })).toBeVisible();
-			expect(await nav.locator('ul').evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-		} else {
-			await expect(nav.getByText('Scroll ↕', { exact: true })).toBeHidden();
+		await expect(more).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(more).toHaveAttribute('aria-expanded', 'true');
+		await expect(links).toHaveCount(14);
+		for (let index = 7; index < 14; index++) {
+			await page.keyboard.press('Tab');
+			await expect(links.nth(index)).toBeFocused();
+			await expect(links.nth(index)).toBeInViewport({ ratio: 1 });
+			const outline = await links.nth(index).evaluate((element) => {
+				const style = getComputedStyle(element);
+				return { width: style.outlineWidth, style: style.outlineStyle };
+			});
+			expect(outline).toEqual({ width: '2px', style: 'solid' });
 		}
+		await expect(nav.getByRole('link', { name: 'Storage rent', exact: true })).toHaveText('Rent');
+		await expect(nav.getByRole('link', { name: 'API playground', exact: true })).toHaveText(
+			'API playground'
+		);
+		await page.keyboard.press('Escape');
+		await expect(more).toHaveAttribute('aria-expanded', 'false');
+		await expect(more).toBeFocused();
 		expect(
 			await page.evaluate(
 				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth

@@ -104,7 +104,7 @@ test('editing the range discards a late in-flight response', async ({ page }) =>
 		page.getByRole('button', { name: 'Load mining signals', exact: true })
 	).toBeEnabled();
 });
-for (const appearance of ['original', 'aurora', 'atelier', 'prism']) {
+for (const appearance of ['kadia']) {
 	for (const viewport of [
 		{ width: 1440, height: 900 },
 		{ width: 390, height: 844 }
@@ -191,21 +191,13 @@ for (const appearance of ['original', 'aurora', 'atelier', 'prism']) {
 			.getByRole('region', { name: 'Header versions', exact: true })
 			.boundingBox())!;
 		const summary = (await result(page).locator('dl').boundingBox())!;
-		if (appearance === 'prism') {
-			expect(versions.x).toBeGreaterThan(keys.x + keys.width);
-			expect(Math.abs(versions.y - keys.y)).toBeLessThan(2);
-		} else if (appearance === 'atelier') {
-			expect(keys.x).toBeGreaterThan(summary.x + summary.width);
-			expect(Math.abs(summary.y - keys.y)).toBeLessThan(2);
-		} else {
-			expect(versions.y).toBeGreaterThanOrEqual(keys.y + keys.height);
-			const rows = page
-				.getByRole('region', { name: 'Public key block shares', exact: true })
-				.getByRole('listitem');
-			const first = (await rows.nth(0).boundingBox())!,
-				second = (await rows.nth(1).boundingBox())!;
-			if (appearance === 'aurora') expect(Math.abs(first.y - second.y)).toBeLessThan(2);
-			else expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
-		}
+		expect(summary.height).toBeGreaterThan(0);
+		expect(versions.y).toBeGreaterThanOrEqual(keys.y + keys.height);
+		const rows = page
+			.getByRole('region', { name: 'Public key block shares', exact: true })
+			.getByRole('listitem');
+		const first = (await rows.nth(0).boundingBox())!,
+			second = (await rows.nth(1).boundingBox())!;
+		expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
 	});
 }

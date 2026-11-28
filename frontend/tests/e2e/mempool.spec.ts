@@ -341,7 +341,7 @@ test('connection display expands locally and retains capped-snapshot coverage', 
 	expect(requests).toHaveLength(1);
 });
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia']) {
 	for (const theme of ['light', 'dark']) {
 		test(
 			'mempool stays readable in ' + appearance + ' ' + theme + ' at 320px',
@@ -389,7 +389,7 @@ for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
 	}
 }
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia']) {
 	for (const density of ['standard', 'compact']) {
 		test(`${appearance} ${density} keeps pending records beside the bounded desktop inspector`, async ({
 			page
@@ -418,9 +418,7 @@ for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
 				expect(record!.y).toBeLessThan(600);
 				expect(record!.height).toBeLessThan(125);
 				expect(Math.abs(listBounds!.y - inspectorBounds!.y)).toBeLessThan(8);
-				if (appearance === 'atelier')
-					expect(inspectorBounds!.x + inspectorBounds!.width).toBeLessThanOrEqual(listBounds!.x);
-				else expect(listBounds!.x + listBounds!.width).toBeLessThanOrEqual(inspectorBounds!.x);
+				expect(listBounds!.x + listBounds!.width).toBeLessThanOrEqual(inspectorBounds!.x);
 			}).toPass({ timeout: 5_000 });
 			await list.getByRole('article').nth(1).getByRole('button').click();
 			await expect(graph.getByRole('combobox')).toHaveValue(secondId);
