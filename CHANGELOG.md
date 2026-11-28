@@ -30,6 +30,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   selected tab's size, since a font swap widens the tabs without resizing the strip. An e2e
   test delays the fonts by 1.5 s; before the fix the Rent tab ended 73% visible.
 
+### Real addresses and templates for ErgoTree v3 contracts
+
+- `fix(store)`: `Store::reparse_fallback_trees` rewrites tree rows an ergo-lib build stored as
+  the fallback for trees this build parses (every ErgoTree v3 tree in the production store),
+  in one quick-repair transaction. Their boxes' `TEMPLATE_BOXES`/`TEMPLATE_UNSPENT` keys move
+  off the zero template. Each affected `TEMPLATES` row (count, unspent, first seen, example
+  tree) is recomputed from its index keys. Each retained undo row gets the template entries
+  `apply` would have recorded, so a rollback inside the window restores the right counts.
+  The row counts are checked against the index first, and a store that disagrees is refused
+  unchanged. `tests/reparse.rs` applies the same mainnet blocks to a store holding fallback
+  rows and to one holding parsed rows, reparses the first, and requires both to be identical
+  in every table and undo row, including after rollbacks across the reparse and
+  re-application. Three mutations (no undo rewrite, an off-by-one spend height, the zero
+  template left alone) each fail it.
+- `feat(tools)`: `tree-reparse <stopped-store> <tree-parity.jsonl> [--apply]` reparses
+  exactly the trees a complete `tree-parity` run of the same store state classed
+  `fallback_now_parses`. It is a dry run without `--apply`.
+
 ### ErgoTree v3 rows in the tree-parity check
 
 - `fix(tools)`: `tree-parity` names a class for each differing row. `fallback_now_parses` is

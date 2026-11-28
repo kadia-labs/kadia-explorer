@@ -6,6 +6,7 @@ pub mod genesis;
 pub mod keys;
 pub mod read;
 mod read_tokens;
+mod reparse;
 pub mod rollback;
 pub mod rows;
 pub mod tables;
@@ -15,6 +16,7 @@ pub(crate) mod tokens;
 
 pub use apply::{is_fee_tree, FEE_TREE_HASH, FEE_TREE_HEX};
 pub use read::Reader;
+pub use reparse::ReparseReport;
 
 use blake2::digest::{consts::U32, Digest};
 use blake2::Blake2b;
@@ -304,6 +306,9 @@ pub enum StoreError {
     Redb(String),
     #[error("corrupt row: {0}")]
     Corrupt(&'static str),
+    /// A maintenance request that does not fit this store (see [`Store::reparse_fallback_trees`]).
+    #[error("reparse refused: {0}")]
+    ReparseRefused(String),
     /// Fork depth in blocks: the requested rollback distance, or the observed distance
     /// searched without finding a common ancestor (a lower bound on the fork depth).
     #[error("fork depth {0} blocks: rollback unavailable (rollback window: {ROLLBACK_WINDOW} blocks); reindex required")]
