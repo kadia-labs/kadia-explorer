@@ -33,3 +33,7 @@ test = true
 [[example]]
 name = "tree-parity"
 test = true
+
+[[example]]
+name = "tree-reparse"
+test = true
