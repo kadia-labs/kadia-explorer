@@ -381,6 +381,30 @@ pub struct TreeRow {
 }
 
 impl TreeRow {
+    /// The row recorded for a tree when it is first seen (rows are never revised). A tree that
+    /// does not parse is kept with a zero template hash, its hex as the address and kind
+    /// `Other`; the flag is false for it.
+    pub fn derive(tree_bytes: &[u8]) -> (Self, bool) {
+        let (info, parsed) = match xp_wire::tree_info(tree_bytes) {
+            Ok(info) => (info, true),
+            Err(_) => (
+                xp_wire::TreeInfo {
+                    template_hash: [0; 32],
+                    address: hex::encode(tree_bytes),
+                    kind: xp_wire::TreeKind::Other,
+                },
+                false,
+            ),
+        };
+        let row = TreeRow {
+            tree_bytes: tree_bytes.to_vec(),
+            template_hash: info.template_hash,
+            address: info.address,
+            kind: info.kind as u8,
+        };
+        (row, parsed)
+    }
+
     pub fn encode(&self) -> Vec<u8> {
         let mut w = W::new();
         w.bytes(&self.tree_bytes);

@@ -1,0 +1,5 @@
+[env]
+# Debug builds of the node's ErgoTree parser need about 8 MiB of stack for a tree at the
+# 110-level nesting cap (release: about 1 MiB). Test threads get the same 8 MiB the
+# explorer's runtime threads are given (bin/explorer THREAD_STACK).
+RUST_MIN_STACK = "8388608"

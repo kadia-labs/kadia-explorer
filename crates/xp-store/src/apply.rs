@@ -2,7 +2,7 @@ use redb::ReadableTableMetadata;
 use redb::{Durability, ReadableTable, Table, WriteTransaction};
 use std::collections::HashMap;
 use xp_types::{rent::maturity_height, Gidx, Hash32};
-use xp_wire::{tree_info, DecodedBlock};
+use xp_wire::DecodedBlock;
 
 use crate::extras::Extras;
 use crate::keys::{k_hash_gidx, k_rent, k_rich, k_u32, k_u64};
@@ -536,32 +536,15 @@ pub(crate) fn upsert_tree(
     if ergo_trees.get(tree_hash.as_slice())?.is_some() {
         return Ok(false);
     }
-    let info = match tree_info(tree_bytes) {
-        Ok(info) => info,
-        Err(_) => {
-            tracing::warn!(
-                tree = %hex::encode(tree_hash),
-                height,
-                "ergo tree failed to parse; storing fallback TreeRow"
-            );
-            xp_wire::TreeInfo {
-                template_hash: [0; 32],
-                address: hex::encode(tree_bytes),
-                kind: xp_wire::TreeKind::Other,
-            }
-        }
-    };
-    ergo_trees.insert(
-        tree_hash.as_slice(),
-        TreeRow {
-            tree_bytes: tree_bytes.to_vec(),
-            template_hash: info.template_hash,
-            address: info.address,
-            kind: info.kind as u8,
-        }
-        .encode()
-        .as_slice(),
-    )?;
+    let (row, parsed) = TreeRow::derive(tree_bytes);
+    if !parsed {
+        tracing::warn!(
+            tree = %hex::encode(tree_hash),
+            height,
+            "ergo tree failed to parse; storing fallback TreeRow"
+        );
+    }
+    ergo_trees.insert(tree_hash.as_slice(), row.encode().as_slice())?;
     Ok(true)
 }
 

@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tree identity from the Rust node's crates
+
+- `refactor(wire,store)`: ErgoTrees and addresses are read with the Rust Ergo node's own
+  `ergo-ser` (arkadianet/ergo v0.13.0) instead of ergo-lib (sigma-rust), the stack kadia-ergo
+  and ergo-forge already use. ergo-lib is now a test-only reference for the values the store
+  was built with; the explorer binary no longer links it. Toolchain 1.96.0 → 1.99.0 (the
+  node's minimum).
+- `fix(wire)`: a non-canonically encoded tree gets the template hash and P2S address the node
+  gives it. ergo-lib re-serialised the tree first, so both values described a different tree:
+  box `e75700ef…` (block 1702686) showed the 12-character address `3Exx4nCcyHmF` and a
+  template under which the node lists no box. Rows already stored keep the values they were
+  written with; `examples/tree-parity` lists every stored row this build would derive
+  differently, and must be run against the quiesced store before this build takes it over.
+- `fix(explorer)`: runtime threads get 8 MiB stacks. Tree parsing recurses once per nesting
+  level up to the consensus cap of 110; a release build needs about 1 MiB for that, against
+  tokio's 2 MiB default. Debug test threads get the same via `.cargo/config.toml`.
+- P2SH addresses are refused by address lookups (`decode_address_to_tree_hash`): they name a
+  script hash, not a tree that can be indexed. ergo-lib re-derives a P2SH-shaped tree as P2S
+  (tested), so stored rows should carry no P2SH address; `tree-parity` would report one.
+
 ### Correctness fixes from the 2026-09-12 gap audit
 
 - `fix(ingest)`: an unresolvable fork now exits `3`, not `1`. `ForkCheck::TooDeep` raised an

@@ -10,7 +10,6 @@ test-lookup-counts = []
 [dependencies]
 xp-types.workspace = true
 xp-wire.workspace = true
-ergo-lib.workspace = true
 redb.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
@@ -29,4 +28,8 @@ test = true
 
 [[example]]
 name = "integrity-sweep"
+test = true
+
+[[example]]
+name = "tree-parity"
 test = true

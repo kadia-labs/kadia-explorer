@@ -6,9 +6,13 @@ license.workspace = true
 
 [dependencies]
 xp-types.workspace = true
-ergo-lib.workspace = true
+ergo-ser.workspace = true
+ergo-primitives.workspace = true
 tracing.workspace = true
 serde_json.workspace = true
 blake2.workspace = true
 hex.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+ergo-lib.workspace = true
