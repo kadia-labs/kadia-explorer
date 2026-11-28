@@ -25,3 +25,7 @@ cd frontend && npm ci && npm run dev      # proxies /v1 to the API
 
 Gates: `cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`;
 frontend `npm test && npm run check && npm run lint && npm run build` and `npx playwright test`.
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT) at your option, as declared in `Cargo.toml`. Contributions are accepted under the same terms.
