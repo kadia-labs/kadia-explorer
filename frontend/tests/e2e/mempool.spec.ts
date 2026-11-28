@@ -341,7 +341,7 @@ test('connection display expands locally and retains capped-snapshot coverage', 
 	expect(requests).toHaveLength(1);
 });
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora']) {
 	for (const theme of ['light', 'dark']) {
 		test(
 			'mempool stays readable in ' + appearance + ' ' + theme + ' at 320px',
@@ -389,7 +389,7 @@ for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
 	}
 }
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora']) {
 	for (const density of ['standard', 'compact']) {
 		test(`${appearance} ${density} keeps pending records beside the bounded desktop inspector`, async ({
 			page

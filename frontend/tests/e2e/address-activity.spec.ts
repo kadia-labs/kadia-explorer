@@ -266,6 +266,10 @@ test('CSV downloads only loaded snapshot rows with exact integers and safe metad
 test('receipt deep links preserve the originating address in both flow and receipt', async ({
 	page
 }) => {
+	// Prism opens a receipt on its box flow, where the address inspector lives.
+	await page.addInitScript(() => {
+		if (!localStorage.getItem('xp-appearance')) localStorage.setItem('xp-appearance', 'prism');
+	});
 	await page.route(`**/v1/txs/${tx.id}`, (route) => route.fulfill({ json: tx }));
 	await page.route(`**/v1/txs/${tx.id}/status`, (route) =>
 		route.fulfill({ status: 404, json: { detail: 'Legacy status route' } })
@@ -293,7 +297,7 @@ test('receipt deep links preserve the originating address in both flow and recei
 	).toBeVisible();
 });
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora'])
+for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora'])
 	for (const mode of ['light', 'dark']) {
 		test(`${appearance} ${mode} activity and saved addresses fit a 320px viewport`, async ({
 			page

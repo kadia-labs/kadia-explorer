@@ -3,6 +3,11 @@
 	import Icon from './Icon.svelte';
 
 	const choices: { id: Appearance; name: string; description: string }[] = [
+		{
+			id: 'kadia',
+			name: 'Kadia',
+			description: 'The Kadia house style: top bar, cream and forest, like the other apps.'
+		},
 		{ id: 'original', name: 'Original', description: 'Classic sidebar and compact dashboard.' },
 		{ id: 'aurora', name: 'Aurora', description: 'Floating navigation and a luminous canvas.' },
 		{ id: 'atelier', name: 'Atelier', description: 'Editorial masthead and a paper ledger.' },
@@ -392,6 +397,46 @@
 		height: 46px;
 		background: var(--preview-accent);
 		border-radius: 12px;
+	}
+	.kadia {
+		--preview-bg: #f6f7f2;
+		--preview-ink: #1b2219;
+		--preview-accent: #a9cb5e;
+		flex-direction: column;
+	}
+	.kadia .preview-rail {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		width: 100%;
+		height: 18px;
+		padding: 4px 12px;
+		background: #eff2ea;
+		border-bottom: 1px solid #e2e7da;
+	}
+	.kadia .preview-rail > span {
+		width: 16px;
+		height: 6px;
+		border-radius: 999px;
+		background: #ffffff;
+		opacity: 1;
+	}
+	.kadia .preview-rail > span:first-child {
+		background: #2f5a33;
+	}
+	.kadia .preview-type {
+		font-family: Georgia, serif;
+		color: #2f5a33;
+		letter-spacing: 0;
+	}
+	.kadia .preview-art {
+		width: 12px;
+		height: 12px;
+		top: 26px;
+		right: auto;
+		left: 46px;
+		border-radius: 50%;
 	}
 	.aurora {
 		--preview-bg: #081710;

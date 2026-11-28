@@ -104,7 +104,7 @@ test('editing the range discards a late in-flight response', async ({ page }) =>
 		page.getByRole('button', { name: 'Load mining signals', exact: true })
 	).toBeEnabled();
 });
-for (const appearance of ['original', 'aurora', 'atelier', 'prism']) {
+for (const appearance of ['kadia', 'original', 'aurora', 'atelier', 'prism']) {
 	for (const viewport of [
 		{ width: 1440, height: 900 },
 		{ width: 390, height: 844 }

@@ -460,7 +460,7 @@ test('corrupt browser state is retained and cannot be replaced by importing a va
 	expect(await stored(page)).toBe('{broken');
 });
 
-for (const appearance of ['original', 'aurora', 'atelier', 'prism'])
+for (const appearance of ['kadia', 'original', 'aurora', 'atelier', 'prism'])
 	for (const mode of ['light', 'dark'])
 		test(`${appearance} ${mode} group editing and backup preview fit 320px and retain keyboard focus`, async ({
 			page

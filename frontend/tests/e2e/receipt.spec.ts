@@ -84,6 +84,9 @@ test.beforeEach(async ({ page }) => {
 test('Prism opens spatial flow while an explicitly chosen view survives a design switch', async ({
 	page
 }) => {
+	await page.addInitScript(() => {
+		if (!localStorage.getItem('xp-appearance')) localStorage.setItem('xp-appearance', 'prism');
+	});
 	await page.goto(`/tx/${tx.id}`);
 	await expect(page.getByRole('tab', { name: 'Box flow', exact: true })).toHaveAttribute(
 		'aria-selected',
@@ -157,7 +160,7 @@ test('a confirmed receipt leads with its net amount and keeps observation detail
 	await expect(live.getByText('Absence from one node’s mempool', { exact: false })).toBeVisible();
 });
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora']) {
 	for (const view of ['Receipt', 'Box flow'] as const) {
 		test(`${appearance} Standard mobile ${view} shows its first exact amount above fixed navigation`, async ({
 			page

@@ -5,6 +5,7 @@
 	import '$lib/styles/aurora.css';
 	import '$lib/styles/atelier.css';
 	import '$lib/styles/prism.css';
+	import '$lib/styles/kadia.css';
 	import '$lib/styles/density.css';
 	import { page } from '$app/state';
 	import { appearance, density, theme } from '$lib/theme/theme.svelte';
@@ -49,22 +50,25 @@
 		icon: IconName;
 		/** Whether the item earns a slot in the phone's bottom bar (five fit; six do not). */
 		primary?: boolean;
+		/** Whether the Kadia style shows it as a tab; the rest go under its More tab. */
+		tab?: boolean;
 	}
 
 	const navLinks: NavLink[] = [
-		{ href: '/', label: 'Home', icon: 'home', primary: true },
-		{ href: '/blocks', label: 'Blocks', icon: 'blocks', primary: true },
-		{ href: '/txs', label: 'Transactions', icon: 'txs', primary: true },
-		{ href: '/mempool', label: 'Mempool', icon: 'clock' },
+		{ href: '/', label: 'Home', icon: 'home', primary: true, tab: true },
+		{ href: '/blocks', label: 'Blocks', icon: 'blocks', primary: true, tab: true },
+		{ href: '/txs', label: 'Transactions', icon: 'txs', primary: true, tab: true },
+		{ href: '/mempool', label: 'Mempool', icon: 'clock', tab: true },
 		{ href: '/mining', label: 'Mining', icon: 'blocks' },
-		{ href: '/richlist', label: 'Rich list', icon: 'richlist' },
-		{ href: '/tokens', label: 'Tokens', icon: 'token' },
+		{ href: '/richlist', label: 'Rich list', icon: 'richlist', tab: true },
+		{ href: '/tokens', label: 'Tokens', icon: 'token', tab: true },
 		{
 			href: '/rent',
 			label: 'Storage rent',
 			compactLabel: 'Rent',
 			icon: 'rent-coin',
-			primary: true
+			primary: true,
+			tab: true
 		},
 		{ href: '/saved', label: 'Saved addresses', compactLabel: 'Saved', icon: 'addresses' },
 		{ href: '/applications', label: 'Applications', icon: 'layers' },
@@ -73,7 +77,23 @@
 		{ href: '/developers', label: 'API playground', compactLabel: 'API', icon: 'contract' },
 		{ href: '/status', label: 'Status', icon: 'status' }
 	];
-	const compactNav = $derived(appearance.current === 'prism' || appearance.current === 'atelier');
+	const compactNav = $derived(
+		appearance.current === 'prism' ||
+			appearance.current === 'atelier' ||
+			appearance.current === 'kadia'
+	);
+
+	/** Every Kadia product, in the order the other Kadia apps show them (kadia-web
+	 * packages/config/src/products.ts). Shown by the Kadia style only. */
+	const kadiaProducts: { label: string; href: string }[] = [
+		{ label: 'DEX', href: 'https://app.kadia.io/dex/?network=testnet' },
+		{ label: 'Governance', href: 'https://app.kadia.io/governance/' },
+		{ label: 'Lending', href: 'https://app.kadia.io/lending/' },
+		{ label: 'Portfolio', href: 'https://app.kadia.io/portfolio/' },
+		{ label: 'Oracle', href: 'https://app.kadia.io/oracle/' },
+		{ label: 'Faucet', href: 'https://app.kadia.io/faucet/' },
+		{ label: 'Docs', href: 'https://app.kadia.io/docs/' }
+	];
 
 	function isActive(href: string): boolean {
 		const path = page.url.pathname;
@@ -93,6 +113,7 @@
 	}
 
 	let moreOpen = $state(false);
+	let tabsMoreOpen = $state(false);
 	let moreButton: HTMLButtonElement;
 	let navList: HTMLUListElement;
 	let navOverflows = $state(false);
@@ -100,12 +121,24 @@
 	$effect(() => {
 		void page.url.pathname;
 		moreOpen = false;
+		tabsMoreOpen = false;
 	});
 
 	function dismissMore(event: KeyboardEvent) {
 		if (event.key === 'Escape' && moreOpen) {
 			moreOpen = false;
 			moreButton?.focus();
+		}
+		if (event.key === 'Escape' && tabsMoreOpen) {
+			tabsMoreOpen = false;
+			tabsMoreButton?.focus();
+		}
+	}
+
+	let tabsMoreButton: HTMLButtonElement;
+	function closeTabsMore(event: MouseEvent) {
+		if (tabsMoreOpen && !(event.target as Element | null)?.closest?.('.tabs-more')) {
+			tabsMoreOpen = false;
 		}
 	}
 
@@ -133,9 +166,18 @@
 	});
 </script>
 
-<svelte:window onkeydown={dismissMore} />
+<svelte:window onkeydown={dismissMore} onclick={closeTabsMore} />
 
 <div class="shell">
+	<nav class="productbar" aria-label="Kadia products">
+		<div class="productbar-in">
+			<a class="pb-home" href="https://kadia.io/">Kadia</a>
+			{#each kadiaProducts as product (product.label)}
+				<a href={product.href}>{product.label}</a>
+			{/each}
+			<a href="/" aria-current="true">Explorer</a>
+		</div>
+	</nav>
 	<aside class="rail">
 		<div class="rail-in">
 			<a class="brand" href="/" aria-label="Kadia Ergo Explorer">
@@ -149,7 +191,7 @@
 			<nav class="nav" aria-label="Primary">
 				<ul bind:this={navList}>
 					{#each navLinks as link (link.href)}
-						<li>
+						<li class:untabbed={!link.tab}>
 							<a
 								href={link.href}
 								aria-label={link.label}
@@ -163,6 +205,27 @@
 							</a>
 						</li>
 					{/each}
+					<li class="tabs-more">
+						<button
+							type="button"
+							class="tabs-more-toggle"
+							class:current={navLinks.some((l) => !l.tab && isCurrent(l.href))}
+							aria-expanded={tabsMoreOpen}
+							aria-controls="tabs-more-links"
+							onclick={() => (tabsMoreOpen = !tabsMoreOpen)}
+							bind:this={tabsMoreButton}>More</button
+						>
+						<div class="tabs-more-links" id="tabs-more-links" hidden={!tabsMoreOpen}>
+							{#each navLinks.filter((l) => !l.tab) as link (link.href)}
+								<a
+									href={link.href}
+									class:current={isCurrent(link.href)}
+									aria-current={isActive(link.href) ? 'page' : undefined}
+									onclick={() => (tabsMoreOpen = false)}>{link.label}</a
+								>
+							{/each}
+						</div>
+					</li>
 				</ul>
 				<span class="nav-scroll-hint" hidden={!navOverflows} aria-hidden="true">Scroll ↕</span>
 			</nav>
@@ -299,6 +362,12 @@
 </nav>
 
 <style>
+	/* Only the Kadia style shows the product bar and the More tab (kadia.css). */
+	.productbar,
+	.tabs-more {
+		display: none;
+	}
+
 	.shell {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);

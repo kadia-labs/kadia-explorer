@@ -251,7 +251,7 @@ test('calendar errors do not prevent using Eligible and tab semantics remain int
 	await expect(page.locator('table.table tbody tr').first()).toBeVisible();
 });
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora']) {
 	for (const width of [390, 1440]) {
 		test(`${appearance} calendar keeps first record prominent at ${width}px Standard`, async ({
 			page

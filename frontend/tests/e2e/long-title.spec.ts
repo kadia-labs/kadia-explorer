@@ -15,7 +15,7 @@ for (const width of [320, 768, 1440]) {
 			);
 			await page.goto(`/token/${mainnet.long.id}`);
 			const title = page.locator('h1');
-			for (const appearance of ['Prism', 'Original', 'Aurora', 'Atelier']) {
+			for (const appearance of ['Kadia', 'Prism', 'Original', 'Aurora', 'Atelier']) {
 				if (appearance !== 'Prism') {
 					await page.getByRole('button', { name: 'Appearance', exact: true }).click();
 					const picker = page.getByRole('dialog', { name: 'Choose appearance', exact: true });

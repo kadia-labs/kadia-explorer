@@ -6,7 +6,7 @@ test('the theme toggle flips the theme and survives a reload', async ({ page }) 
 	await page.goto('/');
 
 	const html = page.locator('html');
-	await expect(html).toHaveAttribute('data-appearance', 'prism');
+	await expect(html).toHaveAttribute('data-appearance', 'kadia');
 	await expect(html).toHaveAttribute('data-theme', /light|dark/);
 	const before = await html.getAttribute('data-theme');
 	const after = before === 'dark' ? 'light' : 'dark';
@@ -21,7 +21,7 @@ test('the theme toggle flips the theme and survives a reload', async ({ page }) 
 	// And back again.
 	await page.getByRole('button', { name: 'Toggle theme' }).click();
 	await expect(html).toHaveAttribute('data-theme', before!);
-	await expect(html).toHaveAttribute('data-appearance', 'prism');
+	await expect(html).toHaveAttribute('data-appearance', 'kadia');
 });
 
 test('appearance and light/dark choices persist independently through navigation and reload', async ({
@@ -71,7 +71,7 @@ test('appearance and light/dark choices persist independently through navigation
 	expect(await page.evaluate(() => localStorage.getItem('xp-appearance'))).toBe('original');
 });
 
-test('an invalid saved appearance falls back to Prism without replacing the saved theme', async ({
+test('an invalid saved appearance falls back to Kadia without replacing the saved theme', async ({
 	page
 }) => {
 	await page.addInitScript(() => {
@@ -79,13 +79,13 @@ test('an invalid saved appearance falls back to Prism without replacing the save
 		localStorage.setItem('xp-theme', 'dark');
 	});
 	await page.goto('/');
-	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'prism');
+	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'kadia');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 	await page.getByRole('button', { name: 'Appearance', exact: true }).click();
 	await expect(
 		page
 			.getByRole('dialog', { name: 'Choose appearance', exact: true })
-			.getByRole('radio', { name: 'Prism', exact: true })
+			.getByRole('radio', { name: 'Kadia', exact: true })
 	).toBeChecked();
 	expect(await page.evaluate(() => localStorage.getItem('xp-theme'))).toBe('dark');
 });
@@ -97,36 +97,36 @@ test('appearance supports radio keys, contained focus, Escape and reopening the 
 	const opener = page.getByRole('button', { name: 'Appearance', exact: true });
 	const dialog = page.getByRole('dialog', { name: 'Choose appearance', exact: true });
 	const close = dialog.getByRole('button', { name: 'Close', exact: true });
-	const prism = dialog.getByRole('radio', { name: 'Prism', exact: true });
-	const atelier = dialog.getByRole('radio', { name: 'Atelier', exact: true });
+	const kadia = dialog.getByRole('radio', { name: 'Kadia', exact: true });
+	const original = dialog.getByRole('radio', { name: 'Original', exact: true });
 	await opener.focus();
 	await page.keyboard.press('Enter');
 	await expect(dialog).toBeVisible();
-	await expect(prism).toBeFocused();
-	await page.keyboard.press('ArrowLeft');
-	await expect(atelier).toBeFocused();
-	await expect(atelier).toBeChecked();
-	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'atelier');
-	expect(await page.evaluate(() => localStorage.getItem('xp-appearance'))).toBe('atelier');
+	await expect(kadia).toBeFocused();
+	await page.keyboard.press('ArrowRight');
+	await expect(original).toBeFocused();
+	await expect(original).toBeChecked();
+	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'original');
+	expect(await page.evaluate(() => localStorage.getItem('xp-appearance'))).toBe('original');
 	await page.keyboard.press('Tab');
 	await expect(dialog.getByRole('radio', { name: 'Compact', exact: true })).toBeFocused();
 	await page.keyboard.press('Tab');
 	await expect(close).toBeFocused();
 	await page.keyboard.press('Tab');
-	await expect(atelier).toBeFocused();
+	await expect(original).toBeFocused();
 	await page.keyboard.press('Shift+Tab');
 	await expect(close).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();
 	await expect(opener).toBeFocused();
 	await opener.press('Enter');
-	await expect(atelier).toBeFocused();
-	await expect(atelier).toBeChecked();
+	await expect(original).toBeFocused();
+	await expect(original).toBeChecked();
 	await page.keyboard.press('Escape');
 	await expect(opener).toBeFocused();
 });
 
-for (const appearance of ['original', 'aurora', 'atelier', 'prism']) {
+for (const appearance of ['kadia', 'original', 'aurora', 'atelier', 'prism']) {
 	for (const theme of ['light', 'dark']) {
 		test(`${appearance} appearance and its picker fit 320px in ${theme}`, async ({ page }) => {
 			await page.setViewportSize({ width: 320, height: 800 });
@@ -164,7 +164,7 @@ for (const appearance of ['original', 'aurora', 'atelier', 'prism']) {
 
 // Composition changes affect every route, not only the homepage. These checks guard
 // readable page bounds and content in both modes while manual review judges the design.
-for (const appearance of ['original', 'aurora', 'atelier', 'prism']) {
+for (const appearance of ['kadia', 'original', 'aurora', 'atelier', 'prism']) {
 	for (const theme of ['light', 'dark']) {
 		for (const width of [320, 1440]) {
 			test(`${appearance} page families remain usable at ${width}, ${theme}`, async ({ page }) => {

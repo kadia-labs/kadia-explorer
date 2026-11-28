@@ -1,18 +1,22 @@
 type Mode = 'dark' | 'light';
-export type Appearance = 'original' | 'aurora' | 'atelier' | 'prism';
+export type Appearance = 'kadia' | 'original' | 'aurora' | 'atelier' | 'prism';
 export type Density = 'standard' | 'compact';
 
 const KEY = 'xp-theme';
 const APPEARANCE_KEY = 'xp-appearance';
 
 let current = $state<Mode>('light');
-let currentAppearance = $state<Appearance>('prism');
+let currentAppearance = $state<Appearance>('kadia');
 let currentDensity = $state<Density>('compact');
 
 function appearanceOrDefault(value: string | null): Appearance {
-	return value === 'original' || value === 'aurora' || value === 'atelier' || value === 'prism'
+	return value === 'kadia' ||
+		value === 'original' ||
+		value === 'aurora' ||
+		value === 'atelier' ||
+		value === 'prism'
 		? value
-		: 'prism';
+		: 'kadia';
 }
 
 function applyAppearance(value: Appearance) {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-appearance="prism" data-density="compact">
+<html lang="en" data-appearance="kadia" data-density="compact">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -34,12 +34,13 @@
 				document.documentElement.dataset.theme =
 					saved === 'light' || saved === 'dark' ? saved : system;
 				document.documentElement.dataset.appearance =
+					appearance === 'kadia' ||
 					appearance === 'original' ||
 					appearance === 'aurora' ||
 					appearance === 'atelier' ||
 					appearance === 'prism'
 						? appearance
-						: 'prism';
+						: 'kadia';
 				document.documentElement.dataset.density = density === 'standard' ? 'standard' : 'compact';
 			})();
 		</script>

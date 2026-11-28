@@ -25,7 +25,7 @@ test('a spent box links to the spending transaction', async ({ page }) => {
 	await page.goto(`/box/${spentBox.id}`);
 	await expect(page.getByRole('heading', { name: 'Box', exact: true })).toBeVisible();
 	await expect(page.locator(`[title="${spentBox.value} nanoERG"]`).first()).toBeVisible();
-	await expect(page.getByText('Status').first()).toBeVisible();
+	await expect(page.locator('main').getByText('Status').first()).toBeVisible();
 	await expect(page.getByText('Spent', { exact: true })).toBeVisible();
 });
 

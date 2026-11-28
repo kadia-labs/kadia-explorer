@@ -49,7 +49,7 @@ test('invalid saved density falls back to compact and its selected control', asy
 	await expect(page.getByRole('radio', { name: 'Compact', exact: true })).toBeChecked();
 });
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora']) {
 	for (const density of ['standard', 'compact']) {
 		for (const width of [390, 1440]) {
 			test(`${appearance} ${density} shows homepage records on the first screen at ${width}`, async ({

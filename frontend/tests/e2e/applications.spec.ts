@@ -58,7 +58,7 @@ test('developer resources are downloadable and the contract preserves amount str
 		expect((await request.get('/sdk/' + asset)).ok()).toBe(true);
 });
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora']) {
 	for (const theme of ['light', 'dark']) {
 		test(`${appearance} ${theme} application discovery and developer resources fit a narrow screen`, async ({
 			page

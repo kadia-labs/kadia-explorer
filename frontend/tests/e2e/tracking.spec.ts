@@ -374,7 +374,7 @@ test('legacy summaries and malformed extended evidence remain distinct unavailab
 	await expect(details.getByRole('article')).toHaveCount(0);
 });
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora']) {
 	test(`a normal pending output exposes its amount, address and token before mobile navigation in ${appearance}`, async ({
 		page
 	}) => {

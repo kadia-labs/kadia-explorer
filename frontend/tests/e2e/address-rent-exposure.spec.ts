@@ -120,7 +120,7 @@ for (const category of ['toString', '__proto__']) {
 	});
 }
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora']) {
 	for (const viewport of [
 		{ width: 1440, height: 900 },
 		{ width: 390, height: 844 }
@@ -220,7 +220,7 @@ test('rendered boxes are bounded and local paging does not repeat the scan', asy
 	expect(calls).toBe(1);
 });
 
-for (const appearance of ['original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora']) {
 	for (const theme of ['light', 'dark']) {
 		test(`${appearance} ${theme} rent inspector preserves evidence and controls at 320px`, async ({
 			page

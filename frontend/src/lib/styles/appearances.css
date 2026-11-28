@@ -265,3 +265,64 @@
 		top: 65%;
 	}
 }
+
+/* Kadia: the house style of the other Kadia apps (kadia-web packages/ui/css/app.css):
+   cream paper and white cards, forest ink, a lime signal; Manrope headings over DM Sans. */
+@font-face {
+	font-family: 'DM Sans';
+	font-style: normal;
+	font-weight: 100 1000;
+	font-display: swap;
+	src: url('/fonts/dm-sans-latin-opsz.woff2') format('woff2');
+}
+:root[data-appearance='kadia'] {
+	--bg: light-dark(#f6f7f2, #0b100c);
+	--bg-sunk: light-dark(#eff2ea, #101711);
+	--surface: light-dark(#ffffff, #131b14);
+	--surface-solid: light-dark(#ffffff, #131b14);
+	--surface-hover: light-dark(#f8faf5, #172018);
+	--fg: light-dark(#1b2219, #edf2e4);
+	--fg-muted: light-dark(#646e5a, #95a18e);
+	--hairline: light-dark(#e2e7da, #232e23);
+	--accent: light-dark(#a9cb5e, #b5d36f);
+	--accent-ink: light-dark(#3f7744, #c5db97);
+	--accent-wash: light-dark(#e9efe1, #1b261b);
+	--ink-panel: #152117;
+	--ink-panel-soft: #1e2d21;
+	--ink-fg: #edf2e4;
+	--ink-fg-muted: #a9b5a0;
+	--ink-hairline: #2c3b2c;
+	--ok: light-dark(#3f8a2a, #b5d36f);
+	--ok-ink: light-dark(#2f5a33, #c5db97);
+	--warn: light-dark(#b07a14, #e7b65a);
+	--warn-ink: light-dark(#8a5e0f, #e7b65a);
+	--danger: light-dark(#c0533c, #ef8f78);
+	--danger-ink: light-dark(#a3402c, #ef8f78);
+	--btn-fill: light-dark(#2f5a33, #c5db97);
+	--btn-fill-fg: light-dark(#f6f7f2, #0b100c);
+	--btn-hover: light-dark(#3f7744, #d7e8b2);
+	--btn-hover-fg: light-dark(#ffffff, #0b100c);
+	--font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--font-display: 'Manrope', system-ui, sans-serif;
+	--font-number: 'Manrope', system-ui, sans-serif;
+	--weight-display: 750;
+	--weight-number: 650;
+	--radius-card: 22px;
+	--radius-control: 12px;
+	--shadow-rest:
+		0 1px 2px light-dark(#1b22190a, #0000004d), 0 12px 32px -12px light-dark(#1b221924, #000000b3);
+	--shadow-lift: 0 18px 40px -14px light-dark(#1b221933, #000000b3);
+	--shadow-hair: 0 1px 3px light-dark(#1b221914, #0000004d);
+	--page-glow: transparent;
+	--hero-bg: var(--surface-solid);
+	/* The receipt's net-change card is one of Kadia's always-dark panels, like the DEX's
+	   market card: light type on deep forest, lime for what was gained. */
+	--receipt-bg: linear-gradient(135deg, #1f2f22, #131d15 70%);
+	--receipt-fg: #edf2e4;
+	--receipt-muted: #a9b5a0;
+	--receipt-accent: #c5db97;
+	--receipt-accent-fg: #152117;
+	--receipt-positive: #c5db97;
+	--receipt-negative: #f0b8a4;
+	--flow-depth: 0;
+}
