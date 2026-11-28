@@ -1,27 +1,26 @@
 use redb::Database;
 use std::fs::File;
-use std::io::{Read, Seek, SeekFrom};
+use std::os::unix::fs::FileExt;
 use std::path::Path;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const CACHE: usize = 8 * 1024 * 1024;
 
 // redb 2.6 marks its header writable even for readers. Keep that bookkeeping
 // in memory only; all data-page writes and resizing are forbidden. The underlying
-// descriptor is O_RDONLY, with an exclusive nonblocking lock for offline use.
+// descriptor is O_RDONLY, with an exclusive nonblocking lock for offline use. Reads are
+// positional (pread), so parallel readers each keep a page read in flight.
 #[derive(Debug)]
 struct ReadOnlySource {
-    file: std::sync::Mutex<File>,
+    file: File,
     header: std::sync::Mutex<Option<Vec<u8>>>,
 }
 impl redb::StorageBackend for ReadOnlySource {
     fn len(&self) -> std::io::Result<u64> {
-        Ok(self.file.lock().unwrap().metadata()?.len())
+        Ok(self.file.metadata()?.len())
     }
     fn read(&self, offset: u64, len: usize) -> std::io::Result<Vec<u8>> {
         let mut bytes = vec![0; len];
-        let mut file = self.file.lock().unwrap();
-        file.seek(SeekFrom::Start(offset))?;
-        file.read_exact(&mut bytes)?;
+        self.file.read_exact_at(&mut bytes, offset)?;
         if let Some(header) = &*self.header.lock().unwrap() {
             if offset < header.len() as u64 {
                 let start = offset as usize;
@@ -52,7 +51,7 @@ pub fn open_source(path: &Path) -> Result<Database> {
         .set_cache_size(CACHE)
         .set_repair_callback(|session| session.abort())
         .create_with_backend(ReadOnlySource {
-            file: std::sync::Mutex::new(file),
+            file,
             header: Default::default(),
         })?)
 }
@@ -69,15 +68,10 @@ mod tests {
         let path = dir.path().join("descriptor");
         std::fs::write(&path, [0; 8192]).unwrap();
         let source = ReadOnlySource {
-            file: std::sync::Mutex::new(File::open(&path).unwrap()),
+            file: File::open(&path).unwrap(),
             header: Default::default(),
         };
-        assert!(source
-            .file
-            .lock()
-            .unwrap()
-            .write_all(b"cannot write")
-            .is_err());
+        assert!((&source.file).write_all(b"cannot write").is_err());
         assert!(source.write(4096, b"page").is_err());
         assert!(source.write(0, &[0; 4097]).is_err());
         assert!(source.set_len(0).is_err());
