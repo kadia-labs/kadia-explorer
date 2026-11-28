@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Clean store close on exit
+
+- `fix(explorer)`: exit waits up to 60 s for blocking work still holding the store, then
+  closes it. An API read runs on the blocking pool and outlives a request that timed out;
+  `main` called `process::exit` while such a read held the store, so redb's destructor never
+  ran and the file stayed flagged for repair. Repair is a full scan of every page: on the
+  83 GB production store, at about 1,000 random 4 KiB reads per second, hours of downtime
+  (2026-11-28). Exit now logs `store closed`, or the number of handles still open.
+
 ### Tree identity from the Rust node's crates
 
 - `refactor(wire,store)`: ErgoTrees and addresses are read with the Rust Ergo node's own

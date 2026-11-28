@@ -9,7 +9,7 @@ use anyhow::Context;
 use config::Config;
 use std::future::IntoFuture;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use std::time::Duration;
 use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
@@ -184,7 +184,7 @@ where
 /// Runs the explorer to completion and returns the process exit code: `0` on a clean
 /// signal-triggered shutdown, [`EXIT_REINDEX_REQUIRED`] if ingest halted because the store
 /// needs a reindex, `1` for any other halt.
-async fn run(config_path: PathBuf) -> anyhow::Result<i32> {
+async fn run(config_path: PathBuf, opened: &mut Option<Weak<Store>>) -> anyhow::Result<i32> {
     let text = std::fs::read_to_string(&config_path)
         .with_context(|| format!("reading config file {}", config_path.display()))?;
     let cfg = Config::parse(&text)
@@ -210,6 +210,7 @@ async fn run(config_path: PathBuf) -> anyhow::Result<i32> {
         Store::open_with_register_index_ceiling(&db_path, cfg.register_index_ceiling)
             .context("opening store")?,
     );
+    *opened = Some(Arc::downgrade(&store));
     let entries = store
         .register_index_entries()
         .context("reading register occupancy")?;
@@ -387,6 +388,10 @@ fn needs_reindex(err: &anyhow::Error) -> bool {
 /// and tokio's default is 2 MiB. Stack pages that are never touched cost no memory.
 const THREAD_STACK: usize = 8 * 1024 * 1024;
 
+/// How long exit waits for blocking work still holding the store. Below systemd's 90 s stop
+/// timeout, so the wait ends before the service manager would kill the process.
+const STORE_CLOSE_WAIT: Duration = Duration::from_secs(60);
+
 fn main() {
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -399,26 +404,53 @@ fn main() {
             std::process::exit(2);
         }
     };
-    runtime.block_on(async_main());
+    let mut opened = None;
+    let code = runtime.block_on(async_main(&mut opened));
+    // An API read runs on the blocking pool and outlives a request that timed out, holding a
+    // handle to the store. Shutting the runtime down waits for that work, so the last handle
+    // drops and redb closes the file. `process::exit` runs no destructors: a store still open
+    // at that point is flagged for repair, a scan of every page when it is next opened.
+    close(runtime, opened, STORE_CLOSE_WAIT);
+    std::process::exit(code);
 }
 
-async fn async_main() {
+/// Shuts the runtime down, waiting up to `wait` for blocking work, and reports whether the
+/// store, if it was opened, has been closed.
+fn close(runtime: tokio::runtime::Runtime, opened: Option<Weak<Store>>, wait: Duration) -> bool {
+    runtime.shutdown_timeout(wait);
+    match opened.map(|store| store.strong_count()) {
+        None => true,
+        Some(0) => {
+            info!("store closed");
+            true
+        }
+        Some(handles) => {
+            error!(
+                handles,
+                "store still open at exit; the next open repairs it"
+            );
+            false
+        }
+    }
+}
+
+async fn async_main(opened: &mut Option<Weak<Store>>) -> i32 {
     let config_path = match parse_args(std::env::args().skip(1)) {
         Ok(path) => path,
         Err(e) => {
             eprintln!("{e}");
             print_usage();
-            std::process::exit(2);
+            return 2;
         }
     };
 
     init_tracing();
 
-    match run(config_path).await {
-        Ok(code) => std::process::exit(code),
+    match run(config_path, opened).await {
+        Ok(code) => code,
         Err(e) => {
             error!("fatal: {e:#}");
-            std::process::exit(2);
+            2
         }
     }
 }
@@ -426,6 +458,44 @@ async fn async_main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A read whose request timed out keeps running on the blocking pool and holds the store.
+    /// Exit must wait for it, or redb is left flagged for a full repair.
+    fn store_held_by_detached_read(
+        hold: Duration,
+    ) -> (tokio::runtime::Runtime, Weak<Store>, tempfile::TempDir) {
+        let dir = tempfile::tempdir().unwrap();
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let store = Arc::new(Store::open(&dir.path().join("store.redb")).unwrap());
+        let weak = Arc::downgrade(&store);
+        let (started_tx, started_rx) = std::sync::mpsc::channel();
+        runtime.spawn_blocking(move || {
+            let _store = store;
+            started_tx.send(()).unwrap();
+            std::thread::sleep(hold);
+        });
+        started_rx.recv().unwrap();
+        (runtime, weak, dir)
+    }
+
+    #[test]
+    fn exit_waits_for_a_detached_read_and_closes_the_store_cleanly() {
+        let (runtime, weak, dir) = store_held_by_detached_read(Duration::from_millis(300));
+        assert!(close(runtime, Some(weak), Duration::from_secs(10)));
+        redb::Database::builder()
+            .set_repair_callback(|session| session.abort())
+            .create(dir.path().join("store.redb"))
+            .expect("store reopens without repair");
+    }
+
+    #[test]
+    fn exit_reports_a_store_still_held_when_the_wait_runs_out() {
+        let (runtime, weak, _dir) = store_held_by_detached_read(Duration::from_secs(2));
+        assert!(!close(runtime, Some(weak), Duration::ZERO));
+    }
 
     fn build_status(ready: bool) -> xp_store::token_search::TokenNameIndexStatus {
         xp_store::token_search::TokenNameIndexStatus {
