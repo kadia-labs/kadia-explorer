@@ -37,11 +37,14 @@ explorer.kadia.io {
 		file_server
 	}
 }
-# Public Ergo node API for node.kadia.io (Nuremberg, main build 0.7.0, no rent collector).
+# Public Ergo node API for node.kadia.io (Nuremberg, Rust node 0.10.0).
 #
 # DEFAULT DENY. The node itself stays bound to 127.0.0.1:9063; nothing new listens
 # publicly. Only the routes in @allowed are proxied, everything else gets 403, so a
-# future node release that adds a route does not silently become public.
+# future node release that adds a route does not silently become public. The one
+# addition is the static landing page (@site: /, /robots.txt, /assets/*) served from
+# /var/www/node, built from deploy/node-site and shipped by scripts/deploy_node_site.sh.
+# Its route list mirrors @allowed; change both together (scripts/build_node_site.py).
 #
 # Deliberate denials:
 #   /blockchain/storageRent*  - enumerates eligible rent boxes; would do a competitor's
@@ -51,7 +54,9 @@ explorer.kadia.io {
 #                               mempool reads labelled by producer, host RSS/CPU/disk,
 #                               batch (which can reach those mempool reads), webhooks.
 #   /wallet* /scan* /node* /mining*  - privileged or lets a caller steer the node.
-#   POST /blocks, /peers/connect     - block submission and peer steering.
+#   POST /blocks, /peers/connect     - block submission and peer steering. POST /blocks
+#                               shares its path with the /blocks reads, so @denied names
+#                               the method; the node would also refuse it without its key.
 #   /metrics                  - operational counters.
 # These are gateway rules, not a claim the node lacks its own auth.
 node.kadia.io {
@@ -74,7 +79,21 @@ node.kadia.io {
 	@preflight method OPTIONS
 
 	# Checked before @allowed, so /blockchain/* cannot leak the rent subtree.
-	@denied path /blockchain/storageRent /blockchain/storageRent/*
+	@denied {
+		path /blockchain/storageRent /blockchain/storageRent/*
+	}
+	@blocksubmit {
+		method POST
+		path /blocks
+	}
+
+	# The landing page: exact static paths, checked after @allowed so it can never shadow a
+	# node route. Everything it loads is same-origin, which the CSP pins down.
+	@site path / /robots.txt /assets/*
+	header @site {
+		Cache-Control "no-cache"
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+	}
 
 	@allowed {
 		path /info
@@ -90,7 +109,10 @@ node.kadia.io {
 	route {
 		respond @preflight 204
 		respond @denied 403
+		respond @blocksubmit 403
 		reverse_proxy @allowed 127.0.0.1:9063
+		root @site /var/www/node
+		file_server @site
 		respond 403
 	}
 }
