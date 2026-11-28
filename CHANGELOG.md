@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### What happened, in one sentence
+
+- `feat(frontend)`: the transaction receipt opens with a plain sentence built only from what
+  the receipt already establishes (net change per address, the transaction kind, the Spectrum
+  and Rosen decoders): "3 ERG moved from 9fAlic…aaaa to 9hBobb…bbbb (fee 0.0011 ERG).",
+  "9fAlic…aaaa gave 10 ERG and received 300 SigUSD from PoolSc…pppp", "Minted 1,000 …",
+  "Storage rent was collected from 1 box …", "Places a Spectrum order to swap 10 ERG.". It
+  states amounts and addresses, never intent or ownership; the fee is stated once and never
+  attributed; with an unindexed input it says the movement is not established.
+
 ### Fast recovery after a crash
 
 - `fix(store)`: every write saves redb's allocator state (quick-repair, with two-phase commit)

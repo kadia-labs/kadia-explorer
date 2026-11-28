@@ -4,6 +4,7 @@
 	import { api } from '$lib/api/endpoints';
 	import { transactionEffects, type AddressEffect } from '$lib/tx/effects';
 	import { matchedEvidence, RENT_PERIOD, rentInputs, txKind } from '$lib/tx/kind';
+	import { txSummary } from '$lib/tx/summary';
 	import { formatErg, formatTokenAmount } from '$lib/format/amount';
 	import { truncateMiddle } from '$lib/format/hash';
 	import Hash from './Hash.svelte';
@@ -32,6 +33,7 @@
 	let retry = $state(0);
 	const effects = $derived(transactionEffects(tx));
 	const kind = $derived(txKind(tx, evidence));
+	const summary = $derived(txSummary(tx, evidence));
 	const claims = $derived(rentInputs(tx, evidence));
 	const checkedEvidence = $derived(matchedEvidence(tx, evidence));
 	const addresses = $derived(
@@ -122,6 +124,9 @@
 					: 's'} at last check{:else}Included · confirmations unavailable{/if}
 		</span>
 	</div>
+	{#if summary.length}
+		<p class="summary" aria-label="What happened">{summary.join(' ')}</p>
+	{/if}
 	<div class="snapshot">
 		<p>
 			{#if hasSnapshot}Checked at indexed block {tx.indexed_height!.toLocaleString(
@@ -379,6 +384,13 @@
 		min-width: 0;
 		display: grid;
 		gap: 10px;
+	}
+	.summary {
+		margin: 6px 0 0;
+		max-width: 72ch;
+		font-size: 16px;
+		line-height: 1.5;
+		color: var(--fg);
 	}
 	.receipt-heading {
 		display: flex;
