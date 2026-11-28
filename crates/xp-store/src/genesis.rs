@@ -53,7 +53,7 @@ impl Store {
         if self.genesis_seeded()? {
             return Ok(());
         }
-        let mut txn = self.db.begin_write()?;
+        let mut txn = crate::begin_write(&self.db)?;
         crate::token_search::prepare_write(&txn)?;
         crate::token_history::prepare_write(&txn)?;
         txn.set_durability(Durability::Immediate);

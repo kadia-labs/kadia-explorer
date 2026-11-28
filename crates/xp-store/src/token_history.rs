@@ -224,7 +224,7 @@ impl Store {
         if max_rows == 0 || max_rows > MAX_HISTORY_BATCH {
             return Err(StoreError::ReadLimit("token_history_batch_size"));
         }
-        let txn = self.db.begin_write()?;
+        let txn = crate::begin_write(&self.db)?;
         prepare_write(&txn)?;
         let mut progress =
             state(&txn.open_table(TOKEN_HISTORY_META)?)?.ok_or(StoreError::TokenHistoryNotReady)?;

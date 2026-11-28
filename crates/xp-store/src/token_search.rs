@@ -258,7 +258,7 @@ impl Store {
                 "backfill batch must contain 1..=1000 rows",
             ));
         }
-        let txn = self.db.begin_write()?;
+        let txn = crate::begin_write(&self.db)?;
         prepare_write(&txn)?;
         let mut state = load_state(&txn.open_table(TOKEN_NAME_META)?)?
             .ok_or(StoreError::TokenSearchNotReady)?;
