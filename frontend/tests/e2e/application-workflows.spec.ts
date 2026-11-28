@@ -127,7 +127,7 @@ for (const recorded of additions) {
 	);
 }
 
-for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia']) {
 	test(
 		'liquidity returns remain keyboard accessible at 320px in ' + appearance,
 		async ({ page }) => {
@@ -249,7 +249,7 @@ test('unknown contract versions do not acquire an application identity from thei
 	).toHaveCount(0);
 });
 
-for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia']) {
 	for (const theme of ['light', 'dark']) {
 		test('Spectrum workflow remains readable in ' + appearance + ' ' + theme, async ({ page }) => {
 			await page.addInitScript(

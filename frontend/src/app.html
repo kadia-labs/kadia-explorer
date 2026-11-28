@@ -18,11 +18,9 @@
 			// never sees a white flash. Keep this rule in step with $lib/theme/theme.svelte.ts.
 			(function () {
 				var saved = null;
-				var appearance = null;
 				var density = null;
 				try {
 					saved = localStorage.getItem('xp-theme');
-					appearance = localStorage.getItem('xp-appearance');
 					density = localStorage.getItem('xp-density');
 				} catch (e) {
 					/* private mode */
@@ -33,14 +31,7 @@
 						: 'light';
 				document.documentElement.dataset.theme =
 					saved === 'light' || saved === 'dark' ? saved : system;
-				document.documentElement.dataset.appearance =
-					appearance === 'kadia' ||
-					appearance === 'original' ||
-					appearance === 'aurora' ||
-					appearance === 'atelier' ||
-					appearance === 'prism'
-						? appearance
-						: 'kadia';
+				document.documentElement.dataset.appearance = 'kadia';
 				document.documentElement.dataset.density = density === 'standard' ? 'standard' : 'compact';
 			})();
 		</script>

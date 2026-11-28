@@ -6,22 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Kadia house style (preview)
+### Kadia house style
 
-- `feat(frontend)`: a fifth appearance, Kadia, in the look of the other Kadia apps (kadia-web
-  `packages/ui/css/app.css`), and the default for anyone who has not chosen a style:
+- `feat(frontend)`: the explorer takes the look of the other Kadia apps (kadia-web
+  `packages/ui/css/app.css`) and drops its four earlier styles: Original, Aurora, Atelier and
+  Prism.
   - Kadia's product bar (Kadia, DEX, Governance, Lending, Portfolio, Oracle, Faucet, Docs,
-    Explorer) above a sticky cream app bar. The bar carries the serif k, KADIA. and centred
-    pill tabs. Seven sections are tabs, and the other seven sit under a More tab, by keyboard
-    too.
+    Explorer) sits above a sticky cream app bar with the serif k, KADIA. and centred pill tabs.
+    Seven sections are tabs, and the other seven are under a More tab, by keyboard too.
   - Cream paper and white cards, forest ink, a lime signal. Manrope headings over DM Sans
     (self-hosted, SIL OFL 1.1). Tables have small mono column heads, and buttons and controls
     are pills. The receipt's net-change card is one of Kadia's always-dark forest panels.
   - Kadia's dark palette in dark mode. On phones the bottom tab bar stays the navigation, and
     the product bar shows from 600px up.
-  - The four other styles stay selectable under Style.
-  - Every e2e check that runs per appearance (fit at 320px, contrast, keyboard reach) now
-    runs for Kadia too.
+  - The Style button becomes Density (standard or compact). A saved earlier style is ignored.
+    The earlier styles' stylesheets (4,367 lines) and fonts (Space Grotesk, Instrument Serif,
+    Cormorant Garamond) are removed, as are Prism's spatial box-flow beams and its habit of
+    opening receipts on the box flow.
+  - Components still carry inert rules for the old styles' attribute values; they match
+    nothing now and can go in a later cleanup.
 - `fix(frontend)`: a hash-selected tab (`/address/…#rent`) stays fully revealed when the
   web fonts arrive after the tab strip was scrolled to it. The strip now also watches the
   selected tab's size, since a font swap widens the tabs without resizing the strip. An e2e

@@ -101,7 +101,7 @@ test('changing endpoints while a request is pending discards its eventual respon
 	await expect(page.getByLabel('JSON response')).toHaveCount(0);
 });
 
-for (const appearance of ['kadia', 'original', 'aurora', 'atelier', 'prism']) {
+for (const appearance of ['kadia']) {
 	for (const theme of ['light', 'dark']) {
 		test(`API playground fits ${appearance} ${theme} at phone, tablet and desktop sizes`, async ({
 			page

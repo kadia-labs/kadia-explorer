@@ -166,7 +166,7 @@ test('genesis comparison can establish complete zero differences without a fabri
 	);
 });
 
-for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia']) {
 	test(`comparison remains keyboard accessible at 320px in ${appearance}`, async ({ page }) => {
 		await page.setViewportSize({ width: 320, height: 900 });
 		await page.addInitScript((value) => localStorage.setItem('xp-appearance', value), appearance);
@@ -325,7 +325,7 @@ test('an invalid shared selector is rejected before any historical request', asy
 	expect(calls).toBe(0);
 });
 
-for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora'])
+for (const appearance of ['kadia'])
 	for (const theme of ['light', 'dark'])
 		test(`${appearance} ${theme} history fits 320px with readable exact amounts`, async ({
 			page

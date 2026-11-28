@@ -4,7 +4,6 @@
 	import { formatErg, formatTokenAmount } from '$lib/format/amount';
 	import { truncateMiddle } from '$lib/format/hash';
 	import Hash from './Hash.svelte';
-	import { appearance } from '$lib/theme/theme.svelte';
 
 	let {
 		tx,
@@ -26,10 +25,6 @@
 
 	let inputLimit = $state(4);
 	let outputLimit = $state(4);
-	let stage: HTMLDivElement;
-	let beamPaths = $state<string[]>([]);
-	let beamSize = $state({ width: 1, height: 1 });
-	const spatial = $derived(appearance.current === 'prism');
 	const selectable = $derived(new Set(addresses.map((address) => address.tree)));
 	const sides = $derived([
 		{ key: 'input', label: 'Inputs', boxes: tx.inputs, limit: inputLimit },
@@ -47,42 +42,6 @@
 	function signedErg(value: bigint) {
 		return `${value > 0n ? '+' : ''}${formatErg(value)}`;
 	}
-
-	$effect(() => {
-		if (!spatial || !stage) return;
-		void inputLimit;
-		void outputLimit;
-		void tx.id;
-		let frame = 0;
-		function draw() {
-			const bounds = stage.getBoundingClientRect();
-			const hub = stage.querySelector('.crystal')!.getBoundingClientRect();
-			if (!bounds.width || !bounds.height) return;
-			const centerX = hub.x + hub.width / 2 - bounds.x;
-			const centerY = hub.y + hub.height / 2 - bounds.y;
-			beamSize = { width: bounds.width, height: bounds.height };
-			beamPaths = Array.from(stage.querySelectorAll('.flow-box')).map((box) => {
-				const rect = box.getBoundingClientRect();
-				const input = !!box.closest('.inputs');
-				const x = (input ? rect.right : rect.left) - bounds.x;
-				const y = rect.top + rect.height / 2 - bounds.y;
-				const bend = (x + centerX) / 2;
-				return `M${x},${y} C${bend},${y} ${bend},${centerY} ${centerX},${centerY}`;
-			});
-		}
-		function schedule() {
-			cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(draw);
-		}
-		const observer = new ResizeObserver(schedule);
-		observer.observe(stage);
-		for (const box of stage.querySelectorAll('.flow-box, .crystal')) observer.observe(box);
-		schedule();
-		return () => {
-			observer.disconnect();
-			cancelAnimationFrame(frame);
-		};
-	});
 </script>
 
 <section class="transaction-flow" aria-label="Transaction box flow">
@@ -91,22 +50,7 @@
 		<p>Select an address for net changes. Lines show connections, not transferred amounts.</p>
 	</header>
 
-	<div class="flow-stage" bind:this={stage}>
-		{#if spatial}
-			<svg
-				class="spatial-beams"
-				viewBox={`0 0 ${beamSize.width} ${beamSize.height}`}
-				preserveAspectRatio="none"
-				aria-hidden="true"
-			>
-				<g class="beam-glow"
-					>{#each beamPaths as path, i (i)}<path d={path} />{/each}</g
-				>
-				<g
-					>{#each beamPaths as path, i (i)}<path d={path} />{/each}</g
-				>
-			</svg>
-		{/if}
+	<div class="flow-stage">
 		{#each sides as side (side.key)}
 			<section
 				class="flow-side"
@@ -312,23 +256,6 @@
 	.transaction-flow {
 		min-width: 0;
 		padding-top: 8px;
-	}
-	.spatial-beams {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		pointer-events: none;
-		z-index: 0;
-		fill: none;
-		stroke: var(--accent-ink);
-		stroke-width: 1.5px;
-		opacity: 0.65;
-	}
-	.beam-glow {
-		filter: blur(4px);
-		stroke-width: 7px;
-		opacity: 0.3;
 	}
 	.net-label {
 		display: block;
@@ -724,9 +651,6 @@
 		margin-top: 16px;
 	}
 	@media (max-width: 760px) {
-		.spatial-beams {
-			display: none;
-		}
 		.flow-guide {
 			display: block;
 		}

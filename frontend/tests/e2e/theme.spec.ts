@@ -24,147 +24,55 @@ test('the theme toggle flips the theme and survives a reload', async ({ page }) 
 	await expect(html).toHaveAttribute('data-appearance', 'kadia');
 });
 
-test('appearance and light/dark choices persist independently through navigation and reload', async ({
-	page
-}) => {
-	await page.emulateMedia({ colorScheme: 'light' });
+test('an earlier saved style shows the Kadia style and keeps the saved theme', async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('xp-appearance', 'aurora');
+		localStorage.setItem('xp-theme', 'dark');
+	});
 	await page.goto('/');
 	const html = page.locator('html');
-	const opener = page.getByRole('button', { name: 'Appearance', exact: true });
-	const dialog = page.getByRole('dialog', { name: 'Choose appearance', exact: true });
-	await expect(html).toHaveAttribute('data-theme', 'light');
-	await opener.click();
-	await dialog.getByRole('radio', { name: 'Aurora', exact: true }).check();
-	await expect(html).toHaveAttribute('data-appearance', 'aurora');
-	await expect(html).toHaveAttribute('data-theme', 'light');
-	await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-	await page.getByRole('button', { name: 'Toggle theme' }).click();
+	await expect(html).toHaveAttribute('data-appearance', 'kadia');
 	await expect(html).toHaveAttribute('data-theme', 'dark');
-	await expect(html).toHaveAttribute('data-appearance', 'aurora');
-	expect(
-		await page.evaluate(() => ({
-			theme: localStorage.getItem('xp-theme'),
-			appearance: localStorage.getItem('xp-appearance')
-		}))
-	).toEqual({ theme: 'dark', appearance: 'aurora' });
-
 	await page
 		.getByRole('navigation', { name: 'Primary', exact: true })
 		.getByRole('link', { name: 'Tokens', exact: true })
 		.click();
 	await expect(page).toHaveURL('/tokens');
+	await expect(html).toHaveAttribute('data-appearance', 'kadia');
 	await expect(html).toHaveAttribute('data-theme', 'dark');
-	await expect(html).toHaveAttribute('data-appearance', 'aurora');
-	await page.reload();
-	await expect(html).toHaveAttribute('data-theme', 'dark');
-	await expect(html).toHaveAttribute('data-appearance', 'aurora');
-	await opener.click();
-	await expect(dialog.getByRole('radio', { name: 'Aurora', exact: true })).toBeChecked();
-	await dialog.getByRole('radio', { name: 'Original', exact: true }).check();
-	await expect(html).toHaveAttribute('data-appearance', 'original');
-	await expect(html).toHaveAttribute('data-theme', 'dark');
-	expect(await page.evaluate(() => localStorage.getItem('xp-theme'))).toBe('dark');
-	await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-	await page.getByRole('button', { name: 'Toggle theme' }).click();
-	await expect(html).toHaveAttribute('data-theme', 'light');
-	await expect(html).toHaveAttribute('data-appearance', 'original');
-	expect(await page.evaluate(() => localStorage.getItem('xp-appearance'))).toBe('original');
 });
 
-test('an invalid saved appearance falls back to Kadia without replacing the saved theme', async ({
-	page
-}) => {
-	await page.addInitScript(() => {
-		localStorage.setItem('xp-appearance', 'unavailable-style');
-		localStorage.setItem('xp-theme', 'dark');
+for (const theme of ['light', 'dark']) {
+	test(`the density dialog fits 320px in ${theme}`, async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 800 });
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.addInitScript((theme) => localStorage.setItem('xp-theme', theme), theme);
+		await page.goto('/');
+		await expect(page.locator('html')).toHaveAttribute('data-appearance', 'kadia');
+		await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+		const opener = page.getByRole('button', { name: 'Display density', exact: true });
+		await opener.click();
+		const dialog = page.getByRole('dialog', { name: 'Display density', exact: true });
+		await expect(dialog).toBeVisible();
+		for (const name of ['Standard', 'Compact']) {
+			await expect(dialog.getByRole('radio', { name, exact: true })).toBeVisible();
+		}
+		const bounds = await dialog.boundingBox();
+		expect(bounds!.x).toBeGreaterThanOrEqual(0);
+		expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
+		expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+			true
+		);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+		await page.keyboard.press('Escape');
+		await expect(opener).toBeFocused();
 	});
-	await page.goto('/');
-	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'kadia');
-	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-	await page.getByRole('button', { name: 'Appearance', exact: true }).click();
-	await expect(
-		page
-			.getByRole('dialog', { name: 'Choose appearance', exact: true })
-			.getByRole('radio', { name: 'Kadia', exact: true })
-	).toBeChecked();
-	expect(await page.evaluate(() => localStorage.getItem('xp-theme'))).toBe('dark');
-});
-
-test('appearance supports radio keys, contained focus, Escape and reopening the selected style', async ({
-	page
-}) => {
-	await page.goto('/');
-	const opener = page.getByRole('button', { name: 'Appearance', exact: true });
-	const dialog = page.getByRole('dialog', { name: 'Choose appearance', exact: true });
-	const close = dialog.getByRole('button', { name: 'Close', exact: true });
-	const kadia = dialog.getByRole('radio', { name: 'Kadia', exact: true });
-	const original = dialog.getByRole('radio', { name: 'Original', exact: true });
-	await opener.focus();
-	await page.keyboard.press('Enter');
-	await expect(dialog).toBeVisible();
-	await expect(kadia).toBeFocused();
-	await page.keyboard.press('ArrowRight');
-	await expect(original).toBeFocused();
-	await expect(original).toBeChecked();
-	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'original');
-	expect(await page.evaluate(() => localStorage.getItem('xp-appearance'))).toBe('original');
-	await page.keyboard.press('Tab');
-	await expect(dialog.getByRole('radio', { name: 'Compact', exact: true })).toBeFocused();
-	await page.keyboard.press('Tab');
-	await expect(close).toBeFocused();
-	await page.keyboard.press('Tab');
-	await expect(original).toBeFocused();
-	await page.keyboard.press('Shift+Tab');
-	await expect(close).toBeFocused();
-	await page.keyboard.press('Escape');
-	await expect(dialog).toBeHidden();
-	await expect(opener).toBeFocused();
-	await opener.press('Enter');
-	await expect(original).toBeFocused();
-	await expect(original).toBeChecked();
-	await page.keyboard.press('Escape');
-	await expect(opener).toBeFocused();
-});
-
-for (const appearance of ['kadia', 'original', 'aurora', 'atelier', 'prism']) {
-	for (const theme of ['light', 'dark']) {
-		test(`${appearance} appearance and its picker fit 320px in ${theme}`, async ({ page }) => {
-			await page.setViewportSize({ width: 320, height: 800 });
-			await page.emulateMedia({ reducedMotion: 'reduce' });
-			await page.addInitScript(
-				({ appearance, theme }) => {
-					localStorage.setItem('xp-appearance', appearance);
-					localStorage.setItem('xp-theme', theme);
-				},
-				{ appearance, theme }
-			);
-			await page.goto('/');
-			await expect(page.locator('html')).toHaveAttribute('data-appearance', appearance);
-			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-			const opener = page.getByRole('button', { name: 'Appearance', exact: true });
-			await opener.click();
-			const dialog = page.getByRole('dialog', { name: 'Choose appearance', exact: true });
-			await expect(dialog).toBeVisible();
-			for (const name of ['Original', 'Aurora', 'Atelier', 'Prism']) {
-				await expect(dialog.getByRole('radio', { name, exact: true })).toBeVisible();
-			}
-			const bounds = await dialog.boundingBox();
-			expect(bounds!.x).toBeGreaterThanOrEqual(0);
-			expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
-			expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
-				true
-			);
-			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-			await page.keyboard.press('Escape');
-			await expect(opener).toBeFocused();
-		});
-	}
 }
 
 // Composition changes affect every route, not only the homepage. These checks guard
 // readable page bounds and content in both modes while manual review judges the design.
-for (const appearance of ['kadia', 'original', 'aurora', 'atelier', 'prism']) {
+for (const appearance of ['kadia']) {
 	for (const theme of ['light', 'dark']) {
 		for (const width of [320, 1440]) {
 			test(`${appearance} page families remain usable at ${width}, ${theme}`, async ({ page }) => {
@@ -211,11 +119,8 @@ for (const appearance of ['kadia', 'original', 'aurora', 'atelier', 'prism']) {
 							expect(bounds!.x).toBeGreaterThanOrEqual(0);
 							expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
 						}
-						if (
-							appearance === 'prism' &&
-							width === 1440 &&
-							['blocks', 'txs', 'tokens', 'richlist', 'rent', 'status'].includes(kind)
-						) {
+						// Status is under More, so its label is not in the tab bar.
+						if (width === 1440 && ['blocks', 'txs', 'tokens', 'richlist', 'rent'].includes(kind)) {
 							const currentLabel = page
 								.getByRole('navigation', { name: 'Primary', exact: true })
 								.locator('[aria-current="page"] .nav-label');

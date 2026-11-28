@@ -2,9 +2,6 @@
 	import '$lib/styles/tokens.css';
 	import '$lib/styles/base.css';
 	import '$lib/styles/appearances.css';
-	import '$lib/styles/aurora.css';
-	import '$lib/styles/atelier.css';
-	import '$lib/styles/prism.css';
 	import '$lib/styles/kadia.css';
 	import '$lib/styles/density.css';
 	import { page } from '$app/state';
@@ -77,11 +74,8 @@
 		{ href: '/developers', label: 'API playground', compactLabel: 'API', icon: 'contract' },
 		{ href: '/status', label: 'Status', icon: 'status' }
 	];
-	const compactNav = $derived(
-		appearance.current === 'prism' ||
-			appearance.current === 'atelier' ||
-			appearance.current === 'kadia'
-	);
+	// The tabs use the short labels ("Rent", "API"); the More menu and the phone bar the full ones.
+	const compactNav = true;
 
 	/** Every Kadia product, in the order the other Kadia apps show them (kadia-web
 	 * packages/config/src/products.ts). Shown by the Kadia style only. */

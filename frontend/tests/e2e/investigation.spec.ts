@@ -199,7 +199,7 @@ test('invalid share plans fail locally and a fresh seed can recover', async ({ p
 	expect(requests).toEqual([`tx:${seed}`]);
 });
 
-for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora'])
+for (const appearance of ['kadia'])
 	for (const mode of ['light', 'dark'])
 		test(`${appearance} ${mode} investigation graph and keyboard list fit 320px`, async ({
 			page

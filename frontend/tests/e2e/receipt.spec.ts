@@ -81,38 +81,15 @@ test.beforeEach(async ({ page }) => {
 	await page.route(`**/v1/txs/${tx.id}/evidence`, (route) => route.fulfill({ json: evidence }));
 });
 
-test('Prism opens spatial flow while an explicitly chosen view survives a design switch', async ({
-	page
-}) => {
-	await page.addInitScript(() => {
-		if (!localStorage.getItem('xp-appearance')) localStorage.setItem('xp-appearance', 'prism');
-	});
+test('a receipt opens on its receipt view, with the box flow one tab away', async ({ page }) => {
 	await page.goto(`/tx/${tx.id}`);
-	await expect(page.getByRole('tab', { name: 'Box flow', exact: true })).toHaveAttribute(
-		'aria-selected',
-		'true'
-	);
-	await expect(
-		page.getByRole('region', { name: 'Transaction box flow', exact: true })
-	).toBeVisible();
-	await page.getByRole('button', { name: 'Appearance', exact: true }).click();
-	const picker = page.getByRole('dialog', { name: 'Choose appearance', exact: true });
-	await picker.getByRole('radio', { name: 'Atelier', exact: true }).check();
-	await picker.getByRole('button', { name: 'Close', exact: true }).click();
 	await expect(page.getByRole('tab', { name: 'Receipt', exact: true })).toHaveAttribute(
 		'aria-selected',
 		'true'
 	);
-	await page.getByRole('tab', { name: 'Evidence', exact: true }).click();
-	await page.getByRole('button', { name: 'Appearance', exact: true }).click();
-	await picker.getByRole('radio', { name: 'Prism', exact: true }).check();
-	await picker.getByRole('button', { name: 'Close', exact: true }).click();
-	await expect(page.getByRole('tab', { name: 'Evidence', exact: true })).toHaveAttribute(
-		'aria-selected',
-		'true'
-	);
+	await page.getByRole('tab', { name: 'Box flow', exact: true }).click();
 	await expect(
-		page.getByRole('heading', { name: 'How this receipt was determined' })
+		page.getByRole('region', { name: 'Transaction box flow', exact: true })
 	).toBeVisible();
 });
 
@@ -160,7 +137,7 @@ test('a confirmed receipt leads with its net amount and keeps observation detail
 	await expect(live.getByText('Absence from one node’s mempool', { exact: false })).toBeVisible();
 });
 
-for (const appearance of ['kadia', 'original', 'prism', 'atelier', 'aurora']) {
+for (const appearance of ['kadia']) {
 	for (const view of ['Receipt', 'Box flow'] as const) {
 		test(`${appearance} Standard mobile ${view} shows its first exact amount above fixed navigation`, async ({
 			page
