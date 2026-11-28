@@ -147,3 +147,31 @@ fn address_decoding_refuses_what_it_cannot_index() {
     assert!(address_tree_hash(&testnet).is_err());
     assert!(address_tree_hash("not an address").is_err());
 }
+
+/// An ErgoTree v3 output (header 0x1b) included at height 1926708, as the node returned it
+/// (2026-11-28). ergo-lib 0.x reads trees up to v2, so the explorer stored the fallback row
+/// (zero template hash, hex address, kind Other) for every v3 tree it met; the node's crates
+/// parse it and give the node's own address.
+const V3_BOX: &str = "a0be8c3f284aa97eeadeabb4673c7155a447f465c2504e2a2e031fa2c547fcad";
+
+#[test]
+fn an_ergotree_v3_parses_and_gets_the_nodes_address() {
+    let json: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(format!(
+            "{}/../../tests/fixtures/boxes/{V3_BOX}.json",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let bytes = hex::decode(json["ergoTree"].as_str().unwrap()).unwrap();
+    assert_eq!(bytes[0] & 0x07, 3, "header version");
+    assert!(old_tree_info(&bytes).is_err(), "ergo-lib cannot read it");
+    let info = tree_info(&bytes).unwrap();
+    assert_eq!(info.kind, TreeKind::P2s);
+    assert_eq!(info.address, json["address"].as_str().unwrap());
+    assert_eq!(
+        address_tree_hash(&info.address).unwrap().0,
+        tree_hash(&bytes).0
+    );
+}

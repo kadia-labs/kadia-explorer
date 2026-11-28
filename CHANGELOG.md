@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### ErgoTree v3 rows in the tree-parity check
+
+- `fix(tools)`: `tree-parity` names a class for each differing row. `fallback_now_parses` is
+  a row an ergo-lib build stored as the fallback (zero template hash, hex address, kind Other)
+  for a tree the node's crates now parse; ergo-lib 0.x stops at ErgoTree v2, so every v3 tree
+  in the production store has one (at least 1,200 since 2026-11-01). `noncanonical` is the
+  re-serialised tree class from the node-crates move, and `unexplained` is everything else.
+  The summary counts each class and the fallback rows by tree header byte. The rows keep their
+  stored values; rewriting them is a separate migration.
+- `perf(tools)`: the read-only store tools read with `pread` instead of one locked descriptor,
+  and `tree-parity` scans the tree table in 256 key ranges with 16 readers. The production
+  volume serves about 1,000 random page reads/s to one reader and about 8,000/s with eight in
+  flight, and the check runs while the API is drained.
+- `test(wire)`: a v3 output from height 1926708 (`tests/fixtures/boxes/a0be8c3f….json`)
+  parses with the node's crates, not with ergo-lib, and gets the node's address.
+
 ### What happened, in one sentence
 
 - `feat(frontend)`: the transaction receipt opens with a plain sentence built only from what
