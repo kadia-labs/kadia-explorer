@@ -62,17 +62,10 @@ impl Class {
     }
 }
 
-/// The row an earlier build stored for a tree it could not parse.
-fn is_fallback(row: &TreeRow) -> bool {
-    row.template_hash == [0; 32]
-        && row.kind == xp_wire::TreeKind::Other as u8
-        && row.address == hex::encode(&row.tree_bytes)
-}
-
 fn classify(stored: &TreeRow, parsed: bool, fields: &[&str]) -> Class {
     if !parsed || fields.contains(&"key") {
         Class::Unexplained
-    } else if is_fallback(stored) {
+    } else if stored.is_fallback() {
         Class::FallbackNowParses
     } else if fields
         .iter()
@@ -487,7 +480,7 @@ mod tests {
             template_hash: [0; 32],
             kind: xp_wire::TreeKind::Other as u8,
         };
-        assert!(is_fallback(&fallback));
+        assert!(fallback.is_fallback());
         put_rows(&path, &[(key, fallback)]);
         let (code, lines) = output(&path);
         assert_eq!(code, 1);
