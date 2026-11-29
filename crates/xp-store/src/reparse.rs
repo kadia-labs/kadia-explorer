@@ -35,6 +35,9 @@ use crate::{Store, StoreError};
 type Tb<'txn> = Table<'txn, &'static [u8], &'static [u8]>;
 
 const ZERO: Hash32 = [0; 32];
+/// The transaction id a chain-spec genesis box carries (genesis.rs): it belongs to no
+/// transaction, so no `TXS` row exists for it, and it was indexed at height 0.
+const GENESIS_TX_ID: Hash32 = [0; 32];
 
 /// What [`Store::reparse_fallback_trees`] did, or would do when not committed.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -61,7 +64,7 @@ pub struct ReparseReport {
 struct BoxAt {
     gidx: Gidx,
     tree: Hash32,
-    /// Inclusion height (its transaction's block).
+    /// Inclusion height (its transaction's block; 0 for a genesis box).
     height: u32,
     /// Height of the block that spent it.
     spent: Option<u32>,
@@ -97,10 +100,13 @@ fn refused(detail: String) -> StoreError {
     StoreError::ReparseRefused(detail)
 }
 
+/// `genesis_seeded`: the store holds the chain-spec genesis boxes, so a box with the genesis
+/// transaction id is one of them rather than a box whose transaction is missing.
 fn box_at(
     box_by_gidx: &Tb<'_>,
     boxes: &Tb<'_>,
     txs: &Tb<'_>,
+    genesis_seeded: bool,
     gidx: Gidx,
 ) -> Result<BoxAt, StoreError> {
     let id = box_by_gidx
@@ -112,15 +118,20 @@ fn box_at(
             .ok_or(StoreError::Corrupt("reparse: box id without a box row"))?
             .value(),
     )?;
-    let tx = TxRow::decode(
-        txs.get(row.tx_id.as_slice())?
-            .ok_or(StoreError::Corrupt("reparse: box without its transaction"))?
-            .value(),
-    )?;
+    let height = if genesis_seeded && row.tx_id == GENESIS_TX_ID {
+        0
+    } else {
+        TxRow::decode(
+            txs.get(row.tx_id.as_slice())?
+                .ok_or(StoreError::Corrupt("reparse: box without its transaction"))?
+                .value(),
+        )?
+        .height
+    };
     Ok(BoxAt {
         gidx,
         tree: row.tree_hash,
-        height: tx.height,
+        height,
         spent: row.spent.map(|(_, h)| h),
     })
 }
@@ -168,6 +179,7 @@ fn reparse(txn: &WriteTransaction, trees: &[Hash32]) -> Result<ReparseReport, St
     let box_by_gidx = txn.open_table(BOX_BY_GIDX)?;
     let boxes = txn.open_table(BOXES)?;
     let txs = txn.open_table(TXS)?;
+    let genesis_seeded = txn.open_table(META)?.get(META_GENESIS_SEEDED)?.is_some();
     let mut templates = txn.open_table(TEMPLATES)?;
     let mut template_boxes = txn.open_table(TEMPLATE_BOXES)?;
     let mut template_unspent = txn.open_table(TEMPLATE_UNSPENT)?;
@@ -210,7 +222,7 @@ fn reparse(txn: &WriteTransaction, trees: &[Hash32]) -> Result<ReparseReport, St
     let mut moved: BTreeMap<Hash32, Vec<Gidx>> = BTreeMap::new();
     for (tree, row) in &targets {
         for gidx in gidxs_under(&tree_boxes, tree)? {
-            let b = box_at(&box_by_gidx, &boxes, &txs, gidx)?;
+            let b = box_at(&box_by_gidx, &boxes, &txs, genesis_seeded, gidx)?;
             if b.tree != *tree {
                 return Err(StoreError::Corrupt(
                     "reparse: tree index names another tree",
@@ -273,7 +285,7 @@ fn reparse(txn: &WriteTransaction, trees: &[Hash32]) -> Result<ReparseReport, St
         for gidx in gidxs_under(&template_boxes, &tmpl)? {
             let b = match known.get(&gidx) {
                 Some(b) => *b,
-                None => box_at(&box_by_gidx, &boxes, &txs, gidx)?,
+                None => box_at(&box_by_gidx, &boxes, &txs, genesis_seeded, gidx)?,
             };
             list.push(b);
         }

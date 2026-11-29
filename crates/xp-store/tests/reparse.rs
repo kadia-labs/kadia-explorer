@@ -3,6 +3,11 @@
 //! them for every ErgoTree v3 tree. Store B holds the parsed rows. Both apply the same
 //! blocks, A is reparsed, and from then on the two must be identical in every table and in
 //! every undo row, through rollbacks and re-application.
+//!
+//! Both stores hold the chain-spec genesis boxes, which belong to no transaction. Store A
+//! indexed the genesis emission box under the zero template, and one fixture output shares
+//! its template with the genesis no-premine box, so the reparse meets genesis boxes both
+//! among the boxes it moves and among the boxes already under a target template.
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -12,11 +17,14 @@ use xp_store::tables::*;
 use xp_store::{Store, StoreError, FEE_TREE_HASH};
 use xp_types::{Hash32, TreeHash};
 use xp_wire::tree::blake2b256;
-use xp_wire::{decode_block, DecodedBlock};
+use xp_wire::{decode_block, decode_genesis_boxes, DecodedBlock, DecodedBox};
 
 const HEIGHTS: [u32; 3] = [1866000, 1866001, 1866002];
 /// A tree no build parses: the zero template keeps the box that carries it.
 const UNPARSEABLE: [u8; 1] = [0x00];
+/// `sigmaProp(true)` with its constant segregated: the template of the genesis no-premine
+/// box's `sigmaProp(false)`.
+const SHARES_NO_PREMINE: [u8; 7] = [0x10, 0x01, 0x01, 0x01, 0xd1, 0x73, 0x00];
 
 fn fixture(h: u32) -> DecodedBlock {
     decode_block(
@@ -29,8 +37,20 @@ fn fixture(h: u32) -> DecodedBlock {
     .unwrap()
 }
 
-/// The fixture blocks, with one output of the middle block given a tree that does not parse.
-/// The output is one no later fixture block spends.
+fn genesis_boxes() -> Vec<DecodedBox> {
+    decode_genesis_boxes(
+        &std::fs::read_to_string(format!(
+            "{}/../../tests/fixtures/genesis.json",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap(),
+    )
+    .unwrap()
+}
+
+/// The fixture blocks, with two outputs of the middle block given other trees: the last one
+/// a tree that does not parse, the first one [`SHARES_NO_PREMINE`]. Both are outputs no
+/// later fixture block spends.
 fn blocks() -> Vec<DecodedBlock> {
     let mut blocks: Vec<_> = HEIGHTS.iter().map(|h| fixture(*h)).collect();
     let spent_later: BTreeSet<Hash32> = blocks[2]
@@ -38,20 +58,24 @@ fn blocks() -> Vec<DecodedBlock> {
         .iter()
         .flat_map(|t| t.inputs.iter().map(|i| i.0))
         .collect();
-    let out = blocks[1]
+    let mut outs = blocks[1]
         .txs
         .iter_mut()
         .flat_map(|t| t.outputs.iter_mut())
-        .rfind(|o| !spent_later.contains(&o.id.0) && o.tree_hash.0 != FEE_TREE_HASH)
-        .unwrap();
-    out.tree_bytes = UNPARSEABLE.to_vec();
-    out.tree_hash = TreeHash(blake2b256(&UNPARSEABLE));
+        .filter(|o| !spent_later.contains(&o.id.0) && o.tree_hash.0 != FEE_TREE_HASH);
+    let first = outs.next().unwrap();
+    let last = outs.last().expect("two outputs no later block spends");
+    for (out, tree) in [(last, &UNPARSEABLE[..]), (first, &SHARES_NO_PREMINE[..])] {
+        out.tree_bytes = tree.to_vec();
+        out.tree_hash = TreeHash(blake2b256(tree));
+    }
     blocks
 }
 
 /// The trees store A holds as fallbacks: the emission tree (its box from the first block is
-/// spent in the second), the fee tree (created and spent within each block), and every P2S
-/// tree that shares its template with another fixture tree.
+/// spent in the second, and its genesis box never is), the fee tree (created and spent
+/// within each block), [`SHARES_NO_PREMINE`], and every P2S tree that shares its template
+/// with another fixture tree.
 fn chosen(blocks: &[DecodedBlock]) -> Vec<Hash32> {
     let emission = blocks[0].txs[0].outputs[0].tree_hash.0;
     let emission_box = blocks[0].txs[0].outputs[0].id.0;
@@ -73,7 +97,20 @@ fn chosen(blocks: &[DecodedBlock]) -> Vec<Hash32> {
             }
         }
     }
-    let mut trees: BTreeSet<Hash32> = [emission, FEE_TREE_HASH].into();
+    let genesis = genesis_boxes();
+    assert!(
+        genesis.iter().any(|b| b.tree_hash.0 == emission),
+        "a genesis box has the emission tree"
+    );
+    let template = |tree: &[u8]| xp_wire::tree_info(tree).unwrap().template_hash;
+    assert!(
+        genesis
+            .iter()
+            .any(|b| template(&b.tree_bytes) == template(&SHARES_NO_PREMINE)),
+        "a genesis box shares the template of SHARES_NO_PREMINE"
+    );
+    let mut trees: BTreeSet<Hash32> =
+        [emission, FEE_TREE_HASH, blake2b256(&SHARES_NO_PREMINE)].into();
     let shared: Vec<_> = by_template.values().filter(|t| t.len() > 1).collect();
     assert!(
         !shared.is_empty(),
@@ -102,27 +139,42 @@ fn fallback(bytes: &[u8]) -> TreeRow {
     }
 }
 
-/// A seeded store holding `rows` before any block, so blocks index those trees by them.
+/// A store holding `rows` from the start, then seeded with the genesis boxes and as if at
+/// the height before the first block, so genesis and the blocks index those trees by them.
 fn store_with(path: &Path, rows: &[(Hash32, TreeRow)]) -> Store {
+    drop(Store::open(path).unwrap());
+    let write = |f: &dyn Fn(&redb::WriteTransaction)| {
+        let db = redb::Database::open(path).unwrap();
+        let tx = db.begin_write().unwrap();
+        f(&tx);
+        tx.commit().unwrap();
+    };
+    write(&|tx| {
+        let mut table = tx.open_table(ERGO_TREES).unwrap();
+        for (key, row) in rows {
+            table
+                .insert(key.as_slice(), row.encode().as_slice())
+                .unwrap();
+        }
+    });
+    let genesis = genesis_boxes();
     {
         let store = Store::open(path).unwrap();
+        store.seed_genesis(&genesis).unwrap();
         store
             .seed_for_tests(HEIGHTS[0] - 1, fixture(HEIGHTS[0]).header.parent_id.0)
             .unwrap();
     }
-    {
-        let db = redb::Database::open(path).unwrap();
-        let tx = db.begin_write().unwrap();
-        {
-            let mut table = tx.open_table(ERGO_TREES).unwrap();
-            for (key, row) in rows {
-                table
-                    .insert(key.as_slice(), row.encode().as_slice())
-                    .unwrap();
-            }
-        }
-        tx.commit().unwrap();
-    }
+    // `seed_for_tests` starts the box numbering at 0; the genesis boxes hold the first gidxs.
+    write(&|tx| {
+        tx.open_table(META)
+            .unwrap()
+            .insert(
+                META_NEXT_BOX_GIDX,
+                xp_store::keys::k_u64(genesis.len() as u64).as_slice(),
+            )
+            .unwrap();
+    });
     Store::open(path).unwrap()
 }
 

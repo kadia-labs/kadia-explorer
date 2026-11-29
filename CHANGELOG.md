@@ -47,6 +47,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `feat(tools)`: `tree-reparse <stopped-store> <tree-parity.jsonl> [--apply]` reparses
   exactly the trees a complete `tree-parity` run of the same store state classed
   `fallback_now_parses`. It is a dry run without `--apply`.
+- `fix(store)`: the reparse handles the chain-spec genesis boxes. They belong to no
+  transaction (all-zero tx id, no `TXS` row) and were indexed at height 0, so the reparse now
+  counts them at height 0 in a genesis-seeded store instead of refusing with "box without
+  its transaction". On production it refused this way, changing nothing: six fallback trees
+  (`sigmaProp` of a segregated constant) move to the template of the genesis no-premine box.
+  The reparse tests now seed genesis in both stores. Store A's genesis emission box is
+  indexed under the zero template, and one fixture output shares the no-premine box's
+  template, so the reparse meets genesis boxes in both its moved boxes and a target
+  template's existing boxes. Without the fix, four of the five tests fail with the
+  production error.
 
 ### ErgoTree v3 rows in the tree-parity check
 
