@@ -14,7 +14,7 @@
 	import AppearancePicker from '$lib/components/AppearancePicker.svelte';
 	import Icon, { type IconName } from '$lib/components/Icon.svelte';
 	import { onMount } from 'svelte';
-	import { IS_TESTNET } from '$lib/network';
+	import { IS_TESTNET, NETWORK_LABEL, OTHER_NETWORK_LABEL, OTHER_NETWORK_HREF } from '$lib/network';
 
 	let { children } = $props();
 
@@ -247,7 +247,7 @@
 				<a class="chain" href={appPath('/status')} title={h.detail}>
 					<span class="chain-head">
 						<span class="dot tone-{h.tone}" aria-hidden="true"></span>
-						Ergo mainnet
+						{NETWORK_LABEL}
 					</span>
 					<span class="chain-row">
 						<span>Indexed height</span>
@@ -262,6 +262,15 @@
 						<b>{status.current ? `${h.label.toLowerCase()}, ${status.current.mode}` : '—'}</b>
 					</span>
 				</a>
+
+				<!-- The switch to the other chain. Both explorers live on one hostname
+				     (mainnet at the root, testnet under /testnet/), so switching is a
+				     plain link to the other base — the same origin serves both. -->
+				<a
+					class="pill net-switch"
+					href={OTHER_NETWORK_HREF}
+					title={`Open the ${OTHER_NETWORK_LABEL} explorer`}>{OTHER_NETWORK_LABEL}</a
+				>
 
 				<p class="note">
 					Every figure here is read from the chain or computed from it. Hover one to see how.
@@ -320,7 +329,12 @@
 					<a href={appPath('/status')}>Status</a>
 					<a href="https://github.com/arkadianet" rel="noreferrer">GitHub</a>
 				</nav>
-				<span class="pill mainnet"><span class="dot tone-{h.tone}"></span>Ergo mainnet</span>
+				<span class="pill mainnet"><span class="dot tone-{h.tone}"></span>{NETWORK_LABEL}</span>
+				<a
+					class="pill net-switch"
+					href={OTHER_NETWORK_HREF}
+					title={`Open the ${OTHER_NETWORK_LABEL} explorer`}>{OTHER_NETWORK_LABEL}</a
+				>
 			</div>
 			<p class="copy">© {year} Kadia</p>
 		</footer>
@@ -728,6 +742,20 @@
 		color: var(--fg-muted);
 	}
 
+	/* The switch to the other chain: an outlined pill, quieter than the state pill
+	   beside it, that becomes a link on hover/focus. */
+	.net-switch {
+		border: var(--rule);
+		color: var(--fg-muted);
+		text-decoration: none;
+	}
+
+	.net-switch:hover,
+	.net-switch:focus-visible {
+		color: var(--fg);
+		border-color: var(--fg-muted);
+	}
+
 	.copy {
 		font-size: var(--fs-micro);
 		color: var(--fg-muted);
@@ -926,6 +954,13 @@
 		}
 
 		.rail-foot {
+			/* Mobile puts the rail in the top row: the switch link must sit beside
+			   the chain pill, not stack under it (a stacked pill would grow the
+			   header and push page content down on short viewports). */
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+			gap: var(--space-2);
 			margin: 0;
 		}
 
