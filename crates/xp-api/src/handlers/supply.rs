@@ -18,16 +18,17 @@ pub async fn supply(State(state): State<AppState>) -> Result<Json<SupplyDto>, Ap
                 genesis_total_nano: GENESIS_TOTAL_NANO.to_string(),
                 complete: false,
             };
-            if !rd.mainnet_genesis()? {
+            if !rd.genesis_recognized()? {
                 return Ok(dto);
             }
             let tree = rd
                 .emission_tree_hash()?
                 .ok_or_else(|| ApiError::Integrity("missing emission tree".into()))?;
-            let genesis_id: [u8; 32] = hex::decode(xp_store::read::MAINNET_GENESIS[0].0)
-                .expect("static genesis id")
-                .try_into()
-                .expect("static width");
+            let genesis_id: [u8; 32] =
+                hex::decode(xp_store::read::genesis_records(rd.network())[0].0)
+                    .expect("static genesis id")
+                    .try_into()
+                    .expect("static width");
             let genesis_tree = rd
                 .box_by_id(&genesis_id)?
                 .ok_or_else(|| ApiError::Integrity("missing genesis emission box".into()))?

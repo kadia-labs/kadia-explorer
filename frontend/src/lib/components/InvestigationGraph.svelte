@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { api } from '$lib/api/endpoints';
 	import type { BoxDto, TxDto } from '$lib/api/types';
 	import { formatErg, formatNano } from '$lib/format/amount';
@@ -128,7 +129,7 @@
 	}
 	async function share() {
 		try {
-			shareLink = `${location.origin}/investigate?plan=${encodePlan(graph)}`;
+			shareLink = `${location.origin}${appPath('/investigate')}?plan=${encodePlan(graph)}`;
 			await navigator.clipboard.writeText(shareLink);
 			actionMessage = 'Investigation link copied. Recipients load each node explicitly.';
 		} catch (error) {
@@ -357,7 +358,8 @@
 					</header>
 					{#if selected.pin}<p class="pin">
 							Inclusion pin: {selected.pin.height.toLocaleString('en-US')}<a
-								href={`/blocks/${selected.pin.block_id}`}><code>{selected.pin.block_id}</code></a
+								href={appPath(`/blocks/${selected.pin.block_id}`)}
+								><code>{selected.pin.block_id}</code></a
 							>
 						</p>{/if}
 					<button
@@ -448,7 +450,7 @@
 								<summary>Raw token quantities</summary>
 								<ul>
 									{#each selectedBox.tokens.slice(0, 20) as token (token.id)}<li>
-											<a href={`/token/${token.id}`}><code>{token.id}</code></a><strong
+											<a href={appPath(`/token/${token.id}`)}><code>{token.id}</code></a><strong
 												>{formatNano(token.amount)} raw units</strong
 											>
 										</li>{/each}

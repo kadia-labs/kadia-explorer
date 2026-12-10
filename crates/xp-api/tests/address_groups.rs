@@ -26,7 +26,9 @@ fn a() -> Vec<u8> {
 const B: &[u8] = &[0, 8, 0xd3];
 const UNSEEN: &[u8] = &[0, 8, 0xd2];
 fn address(tree: &[u8]) -> String {
-    xp_wire::tree_info(tree).unwrap().address
+    xp_wire::tree_info(xp_types::Network::Mainnet, tree)
+        .unwrap()
+        .address
 }
 fn output(n: u32, tree: &[u8], nano: u64, amount: u64) -> DecodedBox {
     DecodedBox {
@@ -146,7 +148,7 @@ async fn aliases_are_counted_once_and_raw_amounts_remain_exact() {
     let alias = p2s_alias(&a());
     assert_ne!(alias, canonical);
     assert_eq!(
-        xp_wire::tree::address_tree_hash(&alias).unwrap(),
+        xp_wire::tree::address_tree_hash(xp_types::Network::Mainnet, &alias).unwrap(),
         xp_wire::tree_hash(&a())
     );
     let (status, body) = post(

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api } from '$lib/api/endpoints';
+	import { appPath } from '$lib/base-path';
 	import type { TxSummaryDto } from '$lib/api/types';
 	import { createPager } from '$lib/pager/pager.svelte';
 	import InfiniteList from './InfiniteList.svelte';
@@ -24,7 +25,7 @@
 	{/snippet}
 	{#snippet children(tx: TxSummaryDto)}
 		<tr>
-			<td><Hash value={tx.id} href={`/tx/${tx.id}`} copy={false} /></td>
+			<td><Hash value={tx.id} href={appPath(`/tx/${tx.id}`)} copy={false} /></td>
 			<td class="num mono">{tx.input_count}</td>
 			<td class="num mono">{tx.output_count}</td>
 			<td class="num"><Amount nano={tx.fee} maxFrac={3} /></td>

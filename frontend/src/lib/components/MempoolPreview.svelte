@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { createMempoolLoader, type MempoolState } from '$lib/mempool/observations';
 	import { formatErg } from '$lib/format/amount';
 	import Hash from './Hash.svelte';
@@ -23,7 +24,7 @@
 		<h2 id="pending-preview-title">Pending transactions</h2>
 
 		<div class="preview-actions">
-			<a href="/mempool">Explore mempool <span aria-hidden="true">↗</span></a>
+			<a href={appPath('/mempool')}>Explore mempool <span aria-hidden="true">↗</span></a>
 		</div>
 	</div>
 	<div class="preview-observation" aria-live="polite">
@@ -50,7 +51,7 @@
 				<ul class="pending-sample" aria-label="Sample of pending transactions">
 					{#each observation.snapshot.items.slice(0, 3) as tx (tx.id)}
 						<li>
-							<Hash value={tx.id} href={`/tx/${tx.id}`} copy={false} />
+							<Hash value={tx.id} href={appPath(`/tx/${tx.id}`)} copy={false} />
 							<span class="pending-fee"
 								>{tx.fee === null ? 'Fee unavailable' : `${formatErg(tx.fee)} ERG fee`}</span
 							>

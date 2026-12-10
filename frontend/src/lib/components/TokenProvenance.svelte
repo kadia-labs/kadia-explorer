@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api } from '$lib/api/endpoints';
+	import { appPath } from '$lib/base-path';
 	import type { BoxDto, TokenInfoDto } from '$lib/api/types';
 	import { tokenMedia } from '$lib/token/media';
 	import { tokenDisplayName } from '$lib/token/kind';
@@ -54,27 +55,44 @@
 				<div>
 					<dt>Mint transaction</dt>
 					<dd>
-						<Hash value={token.mint_tx} href={`/tx/${token.mint_tx}`} copy={false} head={12} />
+						<Hash
+							value={token.mint_tx}
+							href={appPath(`/tx/${token.mint_tx}`)}
+							copy={false}
+							head={12}
+						/>
 					</dd>
 				</div>
 				<div>
 					<dt>Minting output</dt>
 					<dd>
-						<Hash value={token.mint_box} href={`/box/${token.mint_box}`} copy={false} head={12} />
+						<Hash
+							value={token.mint_box}
+							href={appPath(`/box/${token.mint_box}`)}
+							copy={false}
+							head={12}
+						/>
 					</dd>
 				</div>
 				<div>
 					<dt>Mint input / token ID</dt>
-					<dd><Hash value={token.id} href={`/box/${token.id}`} copy={false} head={12} /></dd>
+					<dd>
+						<Hash value={token.id} href={appPath(`/box/${token.id}`)} copy={false} head={12} />
+					</dd>
 				</div>
 				<div>
 					<dt>Included at height</dt>
-					<dd><a href={`/blocks/${token.mint_height}`}>{token.mint_height}</a></dd>
+					<dd><a href={appPath(`/blocks/${token.mint_height}`)}>{token.mint_height}</a></dd>
 				</div>
 				{#if box?.address}<div>
 						<dt>Mint output address</dt>
 						<dd>
-							<Hash value={box.address} href={`/address/${box.address}`} copy={false} head={12} />
+							<Hash
+								value={box.address}
+								href={appPath(`/address/${box.address}`)}
+								copy={false}
+								head={12}
+							/>
 						</dd>
 					</div>{/if}
 			</dl>

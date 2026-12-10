@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { TrackingState } from '$lib/tx/tracker';
+	import { appPath } from '$lib/base-path';
 	import { absTime } from '$lib/format/time';
 	import { formatErg } from '$lib/format/amount';
 	import Hash from './Hash.svelte';
@@ -218,8 +219,15 @@
 		<ul class="conflicts">
 			{#each observation.conflicts as conflict (conflict.input_id)}
 				<li>
-					Input <Hash value={conflict.input_id} href={`/box/${conflict.input_id}`} copy={false} /> was
-					spent by <Hash value={conflict.tx_id} href={`/tx/${conflict.tx_id}`} copy={false} /> at block
+					Input <Hash
+						value={conflict.input_id}
+						href={appPath(`/box/${conflict.input_id}`)}
+						copy={false}
+					/> was spent by <Hash
+						value={conflict.tx_id}
+						href={appPath(`/tx/${conflict.tx_id}`)}
+						copy={false}
+					/> at block
 					{conflict.height.toLocaleString('en-US')}.
 				</li>
 			{/each}

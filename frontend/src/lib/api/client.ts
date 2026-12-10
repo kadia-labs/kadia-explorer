@@ -1,7 +1,10 @@
 // Thin fetch wrapper for the xp-api server. Every route is mounted under `/v1`, so callers
-// pass the route's own path (e.g. `/status`) and this module adds the prefix.
+// pass the route's own path (e.g. `/status`) and this module adds the prefix — including the
+// base path of the build (`/testnet` on the testnet deployment, '' on mainnet), because the
+// browser resolves the fetch URL against the domain root itself.
+import { BASE_PATH } from '../base-path.ts';
 
-const API_PREFIX = '/v1';
+const API_PREFIX = `${BASE_PATH}/v1`;
 const TIMEOUT_MS = 10_000;
 
 export class ApiError extends Error {

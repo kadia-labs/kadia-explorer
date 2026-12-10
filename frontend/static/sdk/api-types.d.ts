@@ -313,7 +313,7 @@ export interface PendingTxDetails {
 		id: string | null;
 		value: string;
 		ergo_tree: string | null;
-		/** Derived with the same mainnet encoder as confirmed boxes when the script is supported. */
+		/** Derived with the same encoder as confirmed boxes, for the configured network, when the script is supported. */
 		address?: string | null;
 		tokens: {
 			id: string;

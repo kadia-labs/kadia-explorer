@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Panel from '$lib/components/Panel.svelte';
+	import { appPath } from '$lib/base-path';
 	import PageHead from '$lib/components/PageHead.svelte';
 	import Facts from '$lib/components/Facts.svelte';
 	import Fact from '$lib/components/Fact.svelte';
@@ -51,7 +52,12 @@
 		<Fact label="Value"><Amount nano={box.value} maxFrac={9} /></Fact>
 		<Fact label="Address">
 			{#if box.address}
-				<Hash value={box.address} href={`/address/${box.address}`} copy={false} head={12} />
+				<Hash
+					value={box.address}
+					href={appPath(`/address/${box.address}`)}
+					copy={false}
+					head={12}
+				/>
 			{:else}
 				<span class="muted" title="No P2PK/P2S address — showing the ergo tree hash">
 					<Hash value={box.tree_hash} copy={false} head={12} />
@@ -59,11 +65,11 @@
 			{/if}
 		</Fact>
 		<Fact label="Created in tx">
-			<Hash value={box.tx_id} href={`/tx/${box.tx_id}`} copy={false} head={12} />
+			<Hash value={box.tx_id} href={appPath(`/tx/${box.tx_id}`)} copy={false} head={12} />
 			<span class="muted">at output {box.index}</span>
 		</Fact>
 		<Fact label="Creation height">
-			<a class="mono" href={`/blocks/${box.creation_height}`}>{box.creation_height}</a>
+			<a class="mono" href={appPath(`/blocks/${box.creation_height}`)}>{box.creation_height}</a>
 		</Fact>
 		<Fact label="Size"><span class="mono">{box.size} bytes</span></Fact>
 		<Fact label="Status">
@@ -71,10 +77,10 @@
 				<span>
 					<Badge tone="neutral">Spent</Badge>
 					by
-					<Hash value={box.spent_by} href={`/tx/${box.spent_by}`} copy={false} head={10} />
+					<Hash value={box.spent_by} href={appPath(`/tx/${box.spent_by}`)} copy={false} head={10} />
 					{#if box.spent_height !== null}
 						<span class="muted">at</span>
-						<a class="mono" href={`/blocks/${box.spent_height}`}>{box.spent_height}</a>
+						<a class="mono" href={appPath(`/blocks/${box.spent_height}`)}>{box.spent_height}</a>
 					{/if}
 				</span>
 			{:else}
@@ -94,7 +100,7 @@
 						     script shape. -->
 						<Hash
 							value={box.template_hash}
-							href={`/template/${box.template_hash}`}
+							href={appPath(`/template/${box.template_hash}`)}
 							copy={false}
 							head={12}
 						/>
@@ -107,7 +113,7 @@
 </div>
 
 <p class="investigation-link">
-	<a href={`/investigate?kind=box&id=${box.id}`}>Investigate this box ↗</a>
+	<a href={appPath(`/investigate?kind=box&id=${box.id}`)}>Investigate this box ↗</a>
 </p>
 
 {#if applicationOrder}{#key box.id}<ApplicationWorkflow order={applicationOrder} />{/key}{/if}
@@ -130,9 +136,11 @@
 						     falls back to its truncated id in mono. Either way the cell links to the
 						     token's own page. -->
 						{#if token.name}
-							<a class="token-name" href={`/token/${token.id}`} title={token.id}>{token.name}</a>
+							<a class="token-name" href={appPath(`/token/${token.id}`)} title={token.id}
+								>{token.name}</a
+							>
 						{:else}
-							<a class="mono" href={`/token/${token.id}`} title={token.id}
+							<a class="mono" href={appPath(`/token/${token.id}`)} title={token.id}
 								>{truncateMiddle(token.id)}</a
 							>
 						{/if}
@@ -154,7 +162,9 @@
 	<Facts>
 		<Fact label="Maturity height">
 			{#if maturityReached}
-				<a class="mono" href={`/blocks/${box.rent.maturity_height}`}>{box.rent.maturity_height}</a>
+				<a class="mono" href={appPath(`/blocks/${box.rent.maturity_height}`)}
+					>{box.rent.maturity_height}</a
+				>
 			{:else}
 				<span class="mono">{box.rent.maturity_height}</span>
 			{/if}

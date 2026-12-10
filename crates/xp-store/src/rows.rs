@@ -1,5 +1,5 @@
 use crate::StoreError;
-use xp_types::{Gidx, Hash32};
+use xp_types::{Gidx, Hash32, Network};
 
 /// Append-only byte-vector writer. Fixed-width ints are big-endian; `bytes`/`str` are
 /// prefixed by a big-endian `u32` length; `opt_flag` writes the 1-byte `Option` discriminant.
@@ -392,8 +392,8 @@ impl TreeRow {
             && self.address == hex::encode(&self.tree_bytes)
     }
 
-    pub fn derive(tree_bytes: &[u8]) -> (Self, bool) {
-        let (info, parsed) = match xp_wire::tree_info(tree_bytes) {
+    pub fn derive(network: Network, tree_bytes: &[u8]) -> (Self, bool) {
+        let (info, parsed) = match xp_wire::tree_info(network, tree_bytes) {
             Ok(info) => (info, true),
             Err(_) => (
                 xp_wire::TreeInfo {

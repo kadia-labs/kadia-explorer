@@ -742,11 +742,12 @@ async fn search_resolves_height_header_tx_box_and_address() {
 async fn search_validates_p2s_scripts_without_prefix_or_length_assumptions() {
     let (_d, app) = app();
     let long = include_str!("../../../tests/fixtures/receipts/p2s-address.txt").trim();
-    let short = xp_wire::tree::tree_info(&hex::decode("0008d3").unwrap())
-        .unwrap()
-        .address;
+    let short =
+        xp_wire::tree::tree_info(xp_types::Network::Mainnet, &hex::decode("0008d3").unwrap())
+            .unwrap()
+            .address;
     for address in [long, short.as_str()] {
-        assert!(xp_wire::tree::address_tree_hash(address).is_ok());
+        assert!(xp_wire::tree::address_tree_hash(xp_types::Network::Mainnet, address).is_ok());
         let (status, _) = get(&app, &format!("/v1/search?q={address}")).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
     }
@@ -1784,10 +1785,97 @@ async fn supply_does_not_apply_mainnet_constants_to_other_genesis() {
     assert!(v["emitted_nano"].is_null());
 }
 
+fn testnet_genesis() -> Vec<xp_wire::DecodedBox> {
+    xp_wire::decode_genesis_boxes(include_str!("../../../tests/fixtures/genesis-testnet.json"))
+        .unwrap()
+}
+
+/// A store opened as testnet, seeded with the testnet chain-spec genesis boxes taken from
+/// the testnet node's own `GET /utxo/genesis`.
+fn testnet_genesis_app(boxes: &[xp_wire::DecodedBox]) -> (tempfile::TempDir, Router, Arc<Store>) {
+    let (dir, _, mut state) = app_with_state(unlimited(), None);
+    let store = Arc::new(
+        Store::open_with_network(
+            &dir.path().join("testnet.redb"),
+            None,
+            xp_types::Network::Testnet,
+        )
+        .unwrap(),
+    );
+    store.seed_genesis(boxes).unwrap();
+    state.store = store.clone();
+    (dir, xp_api::router(state, &unlimited()), store)
+}
+
+#[tokio::test]
+async fn supply_is_complete_on_a_testnet_store() {
+    // Testnet's chain spec reserves the same total as mainnet's (the emission and
+    // foundation boxes are byte-identical; only the 1 ERG tribute box differs), so the
+    // figures are the same ones — recognized from the testnet records, not assumed.
+    let (_d, app, _) = testnet_genesis_app(&testnet_genesis());
+    let (st, v) = get(&app, "/v1/supply").await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(v["complete"], true);
+    assert_eq!(v["outside_emission_nano"], "4330792500000000");
+    assert_eq!(
+        v["emission_remaining_nano"],
+        (93_409_132_500_000_000u64).to_string()
+    );
+}
+
+#[tokio::test]
+async fn a_testnet_store_serves_testnet_history_and_refuses_mainnet_addresses() {
+    let boxes = testnet_genesis();
+    let testnet_addr = xp_wire::tree_info(xp_types::Network::Testnet, &boxes[0].tree_bytes)
+        .unwrap()
+        .address;
+    let mainnet_addr = xp_wire::tree_info(xp_types::Network::Mainnet, &boxes[0].tree_bytes)
+        .unwrap()
+        .address;
+    assert_ne!(testnet_addr, mainnet_addr, "the prefix byte differs");
+    let (_d, app, store) = testnet_genesis_app(&boxes);
+    let before = store.fingerprint().unwrap();
+    let (st, v) = get(
+        &app,
+        &format!("/v1/addresses/{testnet_addr}/balance/at?height=0"),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(v["balance"]["nano"], boxes[0].value.to_string());
+    assert_eq!(v["at"]["height"], 0);
+    // The same tree's mainnet address is not a testnet address: the prefix byte fails.
+    let (st, v) = get(
+        &app,
+        &format!("/v1/addresses/{mainnet_addr}/balance/at?height=0"),
+    )
+    .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    assert_eq!(v["detail"], "invalid testnet address");
+    assert_eq!(store.fingerprint().unwrap(), before);
+}
+
+#[tokio::test]
+async fn a_mainnet_store_refuses_testnet_addresses() {
+    let boxes = testnet_genesis();
+    let testnet_addr = xp_wire::tree_info(xp_types::Network::Testnet, &boxes[0].tree_bytes)
+        .unwrap()
+        .address;
+    let (_d, app, _) = genesis_app(&mainnet_genesis());
+    let (st, v) = get(
+        &app,
+        &format!("/v1/addresses/{testnet_addr}/balance/at?height=0"),
+    )
+    .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    assert_eq!(v["detail"], "invalid mainnet address");
+}
+
 #[tokio::test]
 async fn history_genesis_unseen_and_invalid_selectors() {
     let boxes = mainnet_genesis();
-    let address = xp_wire::tree_info(&boxes[0].tree_bytes).unwrap().address;
+    let address = xp_wire::tree_info(xp_types::Network::Mainnet, &boxes[0].tree_bytes)
+        .unwrap()
+        .address;
     let (_d, app, store) = genesis_app(&boxes);
     let before = store.fingerprint().unwrap();
     let path = format!("/v1/addresses/{address}");
@@ -1820,7 +1908,9 @@ async fn history_genesis_unseen_and_invalid_selectors() {
             .0,
         StatusCode::BAD_REQUEST
     );
-    let unseen = xp_wire::tree_info(&[0, 8, 0xd3]).unwrap().address;
+    let unseen = xp_wire::tree_info(xp_types::Network::Mainnet, &[0, 8, 0xd3])
+        .unwrap()
+        .address;
     let (st, v) = get(&app, &format!("/v1/addresses/{unseen}/balance/at?height=0")).await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(v["balance"]["nano"], "0");
@@ -1831,7 +1921,7 @@ async fn history_genesis_unseen_and_invalid_selectors() {
 #[tokio::test]
 async fn history_rejects_partial_store_and_legacy_network_stats_stays_absent() {
     let (_d, app) = app();
-    let address = xp_wire::tree_info(&mainnet_genesis()[0].tree_bytes)
+    let address = xp_wire::tree_info(xp_types::Network::Mainnet, &mainnet_genesis()[0].tree_bytes)
         .unwrap()
         .address;
     let (st, v) = get(
@@ -1928,7 +2018,9 @@ async fn history_matches_utxo_oracle_at_every_height_and_after_forks() {
     use std::collections::BTreeMap;
     let genesis = mainnet_genesis();
     let (_d, app, store) = genesis_app(&genesis);
-    let address = xp_wire::tree_info(&[0, 8, 0xd3]).unwrap().address;
+    let address = xp_wire::tree_info(xp_types::Network::Mainnet, &[0, 8, 0xd3])
+        .unwrap()
+        .address;
     let token = genesis[2].id.0;
     let one = history_block(
         1,
@@ -2105,7 +2197,9 @@ async fn history_matches_utxo_oracle_at_every_height_and_after_forks() {
 async fn history_walks_ten_thousand_candidates_and_sparse_empty_pages() {
     let genesis = mainnet_genesis();
     let (_d, app, store) = genesis_app(&genesis);
-    let address = xp_wire::tree_info(&[0, 8, 0xd3]).unwrap().address;
+    let address = xp_wire::tree_info(xp_types::Network::Mainnet, &[0, 8, 0xd3])
+        .unwrap()
+        .address;
     let outputs: Vec<_> = (1..=10_001)
         .map(|i| history_output(i, 1000, vec![]))
         .collect();
@@ -2158,7 +2252,9 @@ async fn history_walks_ten_thousand_candidates_and_sparse_empty_pages() {
 async fn history_spent_candidates_do_not_exhaust_scalar_budget() {
     let genesis = mainnet_genesis();
     let (_d, app, store) = genesis_app(&genesis);
-    let address = xp_wire::tree_info(&[0, 8, 0xd3]).unwrap().address;
+    let address = xp_wire::tree_info(xp_types::Network::Mainnet, &[0, 8, 0xd3])
+        .unwrap()
+        .address;
     let outputs: Vec<_> = (1..=36_140)
         .map(|i| history_output(i, 1000, vec![]))
         .collect();
@@ -2256,7 +2352,9 @@ async fn history_future_birth_before_live_candidate_does_not_end_walk() {
     let (_, _, mut state) = app_with_state(unlimited(), None);
     state.store = Arc::new(Store::open(&path).unwrap());
     let app = xp_api::router(state, &unlimited());
-    let address = xp_wire::tree_info(&[0, 8, 0xd3]).unwrap().address;
+    let address = xp_wire::tree_info(xp_types::Network::Mainnet, &[0, 8, 0xd3])
+        .unwrap()
+        .address;
     let (status, first) = get(
         &app,
         &format!("/v1/addresses/{address}/boxes/at?height=1&limit=1"),
@@ -2534,7 +2632,9 @@ async fn historical_tip_response_size_is_bounded_and_problem_headers_are_typed()
     use xp_store::{rows::BalanceRow, tables::TREE_BALANCE};
     let genesis = mainnet_genesis();
     let tree = genesis[0].tree_hash.0;
-    let address = xp_wire::tree_info(&genesis[0].tree_bytes).unwrap().address;
+    let address = xp_wire::tree_info(xp_types::Network::Mainnet, &genesis[0].tree_bytes)
+        .unwrap()
+        .address;
     let (_d, app) = edited_genesis_app(|tx| {
         let mut table = tx.open_table(TREE_BALANCE).unwrap();
         let mut balance =
@@ -2785,8 +2885,12 @@ async fn assert_integrity_routes(app: &Router, paths: &[String]) {
 async fn integrity_required_rows_fail_full_store_lists_details_and_totals() {
     use xp_store::{keys::*, tables::*};
     let tree = xp_wire::tree_hash(&[0, 8, 0xd3]).0;
-    let address = xp_wire::tree_info(&[0, 8, 0xd3]).unwrap().address;
-    let template = xp_wire::tree_info(&[0, 8, 0xd3]).unwrap().template_hash;
+    let address = xp_wire::tree_info(xp_types::Network::Mainnet, &[0, 8, 0xd3])
+        .unwrap()
+        .address;
+    let template = xp_wire::tree_info(xp_types::Network::Mainnet, &[0, 8, 0xd3])
+        .unwrap()
+        .template_hash;
     let token = mainnet_genesis()[0].id.0;
     let tx_detail = format!("/v1/txs/{}", hex::encode(history_id(301)));
     let box_detail = format!("/v1/boxes/{}", hex::encode(history_id(102)));
@@ -2983,7 +3087,9 @@ async fn integrity_partial_preseed_inputs_and_mints_are_explicitly_incomplete() 
     assert!(value["inputs"][0]["box"].is_null());
     assert!(value["outputs"][0]["tokens"][0]["name"].is_null());
     assert_eq!(value["outputs"][0]["tokens"][0]["amount"], "60");
-    let address = xp_wire::tree_info(&[0, 8, 0xd3]).unwrap().address;
+    let address = xp_wire::tree_info(xp_types::Network::Mainnet, &[0, 8, 0xd3])
+        .unwrap()
+        .address;
     let (status, headers, balance) =
         get_from(&app, &format!("/v1/addresses/{address}"), "127.0.0.1", None).await;
     assert_eq!(status, StatusCode::OK);
@@ -3617,7 +3723,9 @@ fn m5_fixture() -> M5Fixture {
     let mut trees = vec![vec![0, 8, 0xd3]];
     for tx in fixture(1866000).txs {
         for out in tx.outputs {
-            if !trees.contains(&out.tree_bytes) && xp_wire::tree_info(&out.tree_bytes).is_ok() {
+            if !trees.contains(&out.tree_bytes)
+                && xp_wire::tree_info(xp_types::Network::Mainnet, &out.tree_bytes).is_ok()
+            {
                 trees.push(out.tree_bytes);
             }
             if trees.len() == 6 {
@@ -3678,7 +3786,7 @@ fn m5_fixture() -> M5Fixture {
         ));
     }
     store.apply_batch(&blocks, true).unwrap();
-    let info = xp_wire::tree_info(&trees[0]).unwrap();
+    let info = xp_wire::tree_info(xp_types::Network::Mainnet, &trees[0]).unwrap();
     let token = hex::encode(history_id(20000));
     let mut paths = vec![
         ("/v1/blocks?".into(), true),
@@ -4001,8 +4109,8 @@ async fn m5_http_binding_rejection_legacy_metadata_and_sparse_terminal_page() {
     }
     let token0 = hex::encode(history_id(20000));
     let token1 = hex::encode(history_id(20001));
-    let a0 = xp_wire::tree_info(&f.trees[0]).unwrap();
-    let a1 = xp_wire::tree_info(&f.trees[1]).unwrap();
+    let a0 = xp_wire::tree_info(xp_types::Network::Mainnet, &f.trees[0]).unwrap();
+    let a1 = xp_wire::tree_info(xp_types::Network::Mainnet, &f.trees[1]).unwrap();
     for (a, b) in [
         (
             format!("/v1/tokens/{token0}/holders?"),
@@ -4286,7 +4394,9 @@ async fn m5_strict_expanded_wire_preserves_decimal_amounts_and_hex_ids() {
 async fn history_comparison_exact_endpoints_genesis_and_reorgs() {
     let genesis = mainnet_genesis();
     let (_d, app, store) = genesis_app(&genesis);
-    let address = xp_wire::tree_info(&[0, 8, 0xd3]).unwrap().address;
+    let address = xp_wire::tree_info(xp_types::Network::Mainnet, &[0, 8, 0xd3])
+        .unwrap()
+        .address;
     let token = genesis[0].id.0;
     let big = 9_007_199_254_740_993u64;
     let one = history_block(
@@ -4349,7 +4459,9 @@ async fn history_comparison_exact_endpoints_genesis_and_reorgs() {
     }
     let (_, same) = get(&app, &format!("{path}?from_height=1&to_height=1")).await;
     assert_eq!(same["from"], same["to"]);
-    let genesis_address = xp_wire::tree_info(&genesis[0].tree_bytes).unwrap().address;
+    let genesis_address = xp_wire::tree_info(xp_types::Network::Mainnet, &genesis[0].tree_bytes)
+        .unwrap()
+        .address;
     let (status, at_genesis) = get(
         &app,
         &format!("/v1/addresses/{genesis_address}/balance/compare?from_height=0&to_height=2"),
@@ -4393,7 +4505,9 @@ async fn history_comparison_exact_endpoints_genesis_and_reorgs() {
 #[tokio::test]
 async fn history_comparison_rejects_unavailable_invalid_and_invented_anchors() {
     let genesis = mainnet_genesis();
-    let address = xp_wire::tree_info(&genesis[0].tree_bytes).unwrap().address;
+    let address = xp_wire::tree_info(xp_types::Network::Mainnet, &genesis[0].tree_bytes)
+        .unwrap()
+        .address;
     let path = format!("/v1/addresses/{address}/balance/compare");
     let (_d, app, _) = genesis_app(&genesis);
     for query in [

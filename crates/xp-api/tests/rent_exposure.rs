@@ -22,7 +22,9 @@ fn id(n: u32) -> Hash32 {
     id
 }
 fn address() -> String {
-    xp_wire::tree_info(TREE).unwrap().address
+    xp_wire::tree_info(xp_types::Network::Mainnet, TREE)
+        .unwrap()
+        .address
 }
 fn output(n: u32) -> DecodedBox {
     DecodedBox {

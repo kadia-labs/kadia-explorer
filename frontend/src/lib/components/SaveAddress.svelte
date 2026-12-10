@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { savedAddresses } from '$lib/addresses/saved.svelte';
+	import { appPath } from '$lib/base-path';
 	import Icon from './Icon.svelte';
 	let { address, compact = false }: { address: string; compact?: boolean } = $props();
 	const uid = $props.id();
@@ -55,7 +56,7 @@
 		aria-haspopup="dialog"
 		><Icon name="addresses" size={16} />{saved ? 'Edit saved address' : 'Save address'}</button
 	>
-	{#if !compact}<a href="/saved">Saved addresses</a>{/if}
+	{#if !compact}<a href={appPath('/saved')}>Saved addresses</a>{/if}
 	{#if announcement}<p role="status">{announcement}</p>{/if}
 </div>
 <dialog

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { page } from '$app/state';
 	import { rosenApi, rosenDeposit, type RosenDeposit } from '$lib/apps/rosen';
 	import RosenWorkflow from '$lib/components/RosenWorkflow.svelte';
@@ -65,7 +66,7 @@
 	/></svelte:head
 >
 <div class="rosen-page">
-	<a href="/applications">← Applications</a>
+	<a href={appPath('/applications')}>← Applications</a>
 	<p class="eyebrow">ROSEN / ERGO-SIDE EVIDENCE</p>
 	<h1>Follow a bridge deposit.</h1>
 	<p>

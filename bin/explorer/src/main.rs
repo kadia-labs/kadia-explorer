@@ -199,6 +199,7 @@ async fn run(config_path: PathBuf, opened: &mut Option<Weak<Store>>) -> anyhow::
 
     info!(
         data_dir = %cfg.data_dir.display(),
+        network = cfg.network.name(),
         bind = %cfg.bind,
         source_url = %cfg.source.url,
         "starting explorer"
@@ -207,7 +208,7 @@ async fn run(config_path: PathBuf, opened: &mut Option<Weak<Store>>) -> anyhow::
     // Store is held here for the whole run and dropped last, after the server and the ingest
     // task have both stopped touching it.
     let store = Arc::new(
-        Store::open_with_register_index_ceiling(&db_path, cfg.register_index_ceiling)
+        Store::open_with_network(&db_path, cfg.register_index_ceiling, cfg.network)
             .context("opening store")?,
     );
     *opened = Some(Arc::downgrade(&store));

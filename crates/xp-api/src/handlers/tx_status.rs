@@ -169,7 +169,12 @@ pub async fn get_one(
     state
         .counters
         .observations
-        .observe(id, &mut entry, source.as_ref().map(|s| &s.0))
+        .observe(
+            id,
+            &mut entry,
+            source.as_ref().map(|s| &s.0),
+            state.store.network(),
+        )
         .await;
     // Do not hold a Reader across node I/O. A newly indexed transaction always wins.
     let inputs = entry.inputs.clone();

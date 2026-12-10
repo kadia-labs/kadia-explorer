@@ -1,3 +1,5 @@
+import { apiUrl } from '../base-path.ts';
+
 export const MAX_BLOCKS = 20_160;
 export const MAX_BUCKETS = 120;
 const ID = /^[a-f0-9]{64}$/;
@@ -169,7 +171,7 @@ export function historyQuery(requested: NetworkRange): string {
 	).toString();
 }
 export async function fetchHistory(requested: NetworkRange, signal: AbortSignal): Promise<unknown> {
-	const response = await fetch('/v1/network/history?' + historyQuery(requested), {
+	const response = await fetch(apiUrl('/network/history?' + historyQuery(requested)), {
 		signal,
 		credentials: 'omit',
 		redirect: 'error'

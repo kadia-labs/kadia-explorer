@@ -110,7 +110,9 @@ async fn get(app: &Router, path: &str) -> (StatusCode, Value) {
 fn path(tree: &[u8], query: &str) -> String {
     format!(
         "/v1/addresses/{}/activity?{query}",
-        xp_wire::tree_info(tree).unwrap().address
+        xp_wire::tree_info(xp_types::Network::Mainnet, tree)
+            .unwrap()
+            .address
     )
 }
 fn pair(page: &Value) -> String {

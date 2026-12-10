@@ -6,7 +6,7 @@ use super::{encoding::Bytes, logical::Snapshot};
 use redb::TableHandle;
 use std::collections::{BTreeMap, BTreeSet};
 use xp_store::{rows::*, tables::*, ROLLBACK_WINDOW};
-use xp_types::{BoxId, Hash32, TreeHash, TxId};
+use xp_types::{BoxId, Hash32, Network, TreeHash, TxId};
 use xp_wire::{DecodedBlock, DecodedBox};
 
 pub fn id(n: u64) -> Hash32 {
@@ -404,6 +404,9 @@ impl Model {
             .map(|t| (t.name().to_owned(), BTreeMap::new()))
             .collect();
         put(&mut s, META, META_SCHEMA, 2u32.to_be_bytes());
+        // Every store created through `Store::open`/`open_with_network` records its network
+        // in its meta table; the state machine only ever opens mainnet stores.
+        put(&mut s, META, META_NETWORK, [Network::Mainnet.tag()]);
         put(
             &mut s,
             META,

@@ -1,7 +1,7 @@
 use redb::ReadableTableMetadata;
 use redb::{Durability, ReadableTable, Table, WriteTransaction};
 use std::collections::HashMap;
-use xp_types::{rent::maturity_height, Gidx, Hash32};
+use xp_types::{rent::maturity_height, Gidx, Hash32, Network};
 use xp_wire::DecodedBlock;
 
 use crate::extras::Extras;
@@ -43,6 +43,8 @@ struct Ctx<'t> {
     /// Whether this store began indexing later than chain genesis (see
     /// `tables::META_PARTIAL_FROM`), read once per `apply_batch` call.
     partial: bool,
+    /// The network this store indexes; decides the address prefix written with each tree row.
+    network: Network,
 }
 
 impl Store {
@@ -139,6 +141,7 @@ impl Store {
                 height: b.header.height,
                 timestamp: b.header.timestamp,
                 partial,
+                network: self.network,
                 undo: UndoRow {
                     created_boxes: vec![],
                     spent_boxes: vec![],
@@ -286,7 +289,13 @@ fn apply_block(ctx: &mut Ctx, b: &DecodedBlock) -> Result<(), StoreError> {
                 unverified_boxes += 1;
             }
 
-            if upsert_tree(&mut ergo_trees, &o.tree_hash.0, &o.tree_bytes, ctx.height)? {
+            if upsert_tree(
+                &mut ergo_trees,
+                &o.tree_hash.0,
+                &o.tree_bytes,
+                ctx.height,
+                ctx.network,
+            )? {
                 ctx.undo.new_trees.push(o.tree_hash.0);
             }
 
@@ -532,11 +541,12 @@ pub(crate) fn upsert_tree(
     tree_hash: &Hash32,
     tree_bytes: &[u8],
     height: u32,
+    network: Network,
 ) -> Result<bool, StoreError> {
     if ergo_trees.get(tree_hash.as_slice())?.is_some() {
         return Ok(false);
     }
-    let (row, parsed) = TreeRow::derive(tree_bytes);
+    let (row, parsed) = TreeRow::derive(network, tree_bytes);
     if !parsed {
         tracing::warn!(
             tree = %hex::encode(tree_hash),

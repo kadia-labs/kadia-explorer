@@ -17,11 +17,49 @@ explorer.kadia.io {
 		reverse_proxy 127.0.0.1:18090
 	}
 
+	# Testnet explorer API (explorer-testnet.service, its own database under
+	# /opt/explorer/data/testnet). Same origin under /testnet/v1 — the founder's decision
+	# is to serve the testnet app from the /testnet subpath of explorer.kadia.io rather
+	# than a new hostname, so no DNS or TLS work is involved. Must come before the
+	# /testnet/* handle below: handles are first-match, and /testnet/v1/* also matches
+	# /testnet/*. The API mounts its routes under /v1 like the mainnet one, so the
+	# /testnet prefix is stripped before proxying — without it the API would see
+	# /testnet/v1/status and 404.
+	handle /testnet/v1/* {
+		uri strip_prefix /testnet
+		reverse_proxy 127.0.0.1:18091
+	}
+
 	# Testnet GraphQL for Nautilus (ergo-graphql compatible, read-only except tx check/submit), answered from Kadia's
 	# testnet nodes by kadia-web's packages/explorer-gql on the home host, reached through the reverse tunnel.
 	# Nautilus: Settings -> GraphQL server -> https://explorer.kadia.io/graphql/testnet/
 	handle_path /graphql/testnet/* {
 		reverse_proxy 127.0.0.1:18796
+	}
+
+	# Bare /testnet: the app's root route is /testnet/ (kit forces the trailing slash at
+	# the base), so send the browser there instead of letting the catch-all handle below
+	# serve the mainnet shell, which would 404 on the unexpected /testnet route.
+	handle /testnet {
+		redir * /testnet/ 308
+	}
+
+	# Testnet explorer frontend: a separate static build (PUBLIC_NETWORK=testnet, which
+	# sets kit's base path to /testnet) in /var/www/explorer-testnet. handle_path strips
+	# the /testnet prefix, so the caching and SPA-fallback rules below are exactly the
+	# mainnet ones: /testnet/blocks/100 falls back to the build's index.html, and the
+	# content-hashed /testnet/_app/immutable/* may be cached forever.
+	handle_path /testnet/* {
+		root * /var/www/explorer-testnet
+
+		@immutable path /_app/immutable/*
+		@notimmutable not path /_app/immutable/*
+		header @immutable Cache-Control "public, max-age=31536000, immutable"
+		header @notimmutable Cache-Control "no-cache"
+
+		# Client-side routes have no file on disk; serve the SPA shell for them.
+		try_files {path} /index.html
+		file_server
 	}
 
 	handle {

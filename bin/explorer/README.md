@@ -46,6 +46,7 @@ TOML file, e.g. [`explorer.example.toml`](../../explorer.example.toml):
 ```toml
 data_dir = "./data"
 bind = "127.0.0.1:8090"
+# network = "testnet"   # default "mainnet"
 [source]
 kind = "rust_node"
 url = "http://127.0.0.1:9063"
@@ -62,6 +63,7 @@ tip_lag_for_bulk = 64
 |---|---|---|
 | `data_dir` | Directory for the store file (`explorer.redb`); created if missing. | — (required) |
 | `bind` | HTTP listen address for the API. | — (required) |
+| `network` | Which chain to index: `"mainnet"` or `"testnet"`. Decides the address prefix, the genesis records recognized for supply and exact history, and the labels shown. Recorded in the database when the store is first created; a store of the other network refuses to open, so a testnet explorer needs its own `data_dir`. | `"mainnet"` |
 | `source.kind` | Block source backend. Only `"rust_node"` is supported today. | — (required) |
 | `source.url` | Base URL of the node's REST API. | — (required) |
 | `source.fallback_url` | Optional second node, used **only** for block bodies the primary announces but will not serve. See [Stalls and the fallback source](#stalls-and-the-fallback-source). | unset (no fallback) |

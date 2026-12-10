@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { SvelteURL } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import { navigating, page } from '$app/state';
@@ -61,7 +62,7 @@
 	const ranked = $derived(showAllBatches ? batches : batches.slice(0, 3));
 	const fullOverview = $derived(context?.batch_complete === true && context.full_history);
 	const oldAnchor = $derived(context ? now - context.anchor_timestamp_ms > 3_600_000 : false);
-	const changing = $derived(navigating.to?.url.pathname === '/rent');
+	const changing = $derived(navigating.to?.url.pathname === appPath('/rent'));
 	const busy = $derived(schedule.busy || changing);
 	const erg = (value: string | bigint) => formatErg(value, { maxFrac: 9 });
 	const utc = (value: number) => new Date(value).toISOString().slice(0, 16).replace('T', ' ');
@@ -166,7 +167,7 @@
 		<div class="schedule-context">
 			<span
 				>{schedule.stale ? 'Stale snapshot' : 'Snapshot'}
-				<a href={`/blocks/${first.anchor!.block_id}`}
+				<a href={appPath(`/blocks/${first.anchor!.block_id}`)}
 					>{first.anchor!.height.toLocaleString('en-US')}</a
 				>
 				·
@@ -255,7 +256,7 @@
 								>
 							</div>
 							<div class="record-identity">
-								<Hash value={item.box_id} href={`/box/${item.box_id}`} copy={false} /><span
+								<Hash value={item.box_id} href={appPath(`/box/${item.box_id}`)} copy={false} /><span
 									class:full-claim={item.full_claim}
 									>{item.protocol_constrained
 										? 'Protocol-constrained'
@@ -284,7 +285,10 @@
 													token.amount,
 													token.decimals
 												)}{#if token.decimals === null}&nbsp;<small>raw units</small>{/if}</strong
-											><a class="token-reference" href={`/token/${token.id}`} title={token.id}
+											><a
+												class="token-reference"
+												href={appPath(`/token/${token.id}`)}
+												title={token.id}
 												><span>{token.name || 'Unnamed token'}</span><span class="token-id"
 													>{truncateMiddle(token.id, 5, 4)}</span
 												></a
@@ -299,7 +303,10 @@
 															token.decimals
 														)}{#if token.decimals === null}&nbsp;<small>raw units</small
 															>{/if}</strong
-													><a class="token-reference" href={`/token/${token.id}`} title={token.id}
+													><a
+														class="token-reference"
+														href={appPath(`/token/${token.id}`)}
+														title={token.id}
 														><span>{token.name || 'Unnamed token'}</span><span class="token-id"
 															>{truncateMiddle(token.id, 5, 4)}</span
 														></a

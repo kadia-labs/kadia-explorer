@@ -8,12 +8,13 @@ use crate::tables::*;
 use crate::{Store, StoreError};
 use redb::{ReadOnlyTable, ReadTransaction, ReadableTable};
 use std::ops::Bound;
-use xp_types::{Gidx, Hash32};
+use xp_types::{Gidx, Hash32, Network};
 
 pub struct Reader {
     #[cfg(feature = "test-lookup-counts")]
     pub(crate) lookups: std::sync::Arc<[std::sync::atomic::AtomicU64; 3]>,
     pub(crate) txn: ReadTransaction,
+    network: Network,
 }
 
 pub enum ExpansionRow {
@@ -168,7 +169,14 @@ impl Reader {
             txn: store.begin_read()?,
             #[cfg(feature = "test-lookup-counts")]
             lookups: store.lookups.clone(),
+            network: store.network(),
         })
+    }
+
+    /// The network this reader's store was opened for: address decoding, genesis
+    /// recognition and every mainnet-vs-testnet figure follow from it.
+    pub fn network(&self) -> Network {
+        self.network
     }
 
     /// Root metadata only; includes spent boxes and genesis.
@@ -213,14 +221,15 @@ impl Reader {
             .ok_or(StoreError::Corrupt("missing referenced tree"))
     }
 
-    /// Recognize the retained mainnet genesis records, including on a spent genesis.
-    /// The store has no network metadata: never apply mainnet supply constants merely
-    /// because seeding picked a largest box on some other chain.
-    pub fn mainnet_genesis(&self) -> Result<bool, StoreError> {
+    /// Recognize the retained genesis records of the configured network, including on a
+    /// spent genesis. The store's own network (fixed at open, recorded in its meta table)
+    /// decides which chain-spec boxes count: never apply one network's supply constants
+    /// merely because seeding picked a largest box on some other chain.
+    pub fn genesis_recognized(&self) -> Result<bool, StoreError> {
         if !self.full_history()? {
             return Ok(false);
         }
-        for (id, value) in MAINNET_GENESIS {
+        for &(id, value) in genesis_records(self.network) {
             let id = hex::decode(id).expect("static genesis id");
             let id = as_hash32(&id)?;
             let Some(b) = self.box_by_id(&id)? else {
@@ -531,11 +540,13 @@ impl Reader {
         }
     }
 
-    /// Derives the tree hash for `address` (mainnet) and looks it up in `ERGO_TREES`. An
-    /// unparseable address and one whose tree was never indexed both return `Ok(None)`: the
-    /// two cases are not distinguishable through this API.
+    /// Derives the tree hash for `address` under this store's network and looks it up in
+    /// `ERGO_TREES`. An unparseable address — including one of the other network, whose
+    /// prefix byte fails the decode — and one whose tree was never indexed both return
+    /// `Ok(None)`: the two cases are not distinguishable through this API.
     pub fn tree_by_address(&self, address: &str) -> Result<Option<Hash32>, StoreError> {
-        let Ok(xp_types::TreeHash(hash)) = xp_wire::tree::address_tree_hash(address) else {
+        let Ok(xp_types::TreeHash(hash)) = xp_wire::tree::address_tree_hash(self.network, address)
+        else {
             return Ok(None);
         };
         self.count_lookup(1, 1);
@@ -1065,6 +1076,40 @@ fn tx_by_gidx_lookup(
             "dangling tree index -> tx_by_gidx entry",
         ))
 }
+
+/// The chain-spec genesis records recognized for `network`, in box-id/value order.
+/// Mainnet's are [`MAINNET_GENESIS`]; testnet's are [`TESTNET_GENESIS`]. Supply and exact
+/// history apply only when the store's own network's records are present and unaltered.
+pub fn genesis_records(network: Network) -> &'static [(&'static str, u64)] {
+    match network {
+        Network::Mainnet => &MAINNET_GENESIS,
+        Network::Testnet => &TESTNET_GENESIS,
+    }
+}
+
+/// Ergo testnet's chain-spec genesis boxes, read from the testnet node's own
+/// `GET /utxo/genesis` (2026-12-10). The emission and foundation boxes are byte-identical
+/// to mainnet's — same trees, same values, same ids — so the genesis total is the same
+/// 97,739,925 ERG; the third 1 ERG box differs (testnet's is the "chaos reigns" tribute
+/// box `3bfaf76c…`, not mainnet's no-premine proof `b8ce8cfe…`). Recognition verifies
+/// id, value, zero creator and height 0 against the live store, so wrong constants fail
+/// closed (no supply figure, no exact history) rather than misreporting.
+pub const TESTNET_GENESIS: [(&str, u64); 3] = [
+    (
+        "b69575e11c5c43400bfead5976ee0d6245a1168396b2e2a4f384691f275d501c",
+        xp_types::GENESIS_EMISSION_NANO,
+    ),
+    // Testnet's 1 ERG genesis box: a tribute box with register text, not mainnet's
+    // no-premine proof. The value is what supply accounting needs: 1 ERG.
+    (
+        "3bfaf76c824df668822dfce71abaf688d0281f91c3ac2a271f92fa28c3efaac7",
+        xp_types::GENESIS_NO_PREMINE_NANO,
+    ),
+    (
+        "5527430474b673e4aafb08e0079c639de23e6a17e87edd00f78662b43c88aeda",
+        xp_types::GENESIS_FOUNDATION_NANO,
+    ),
+];
 
 /// Identities are retained in BOXES even after spending; not inferred from tx id zero.
 pub const MAINNET_GENESIS: [(&str, u64); 3] = [

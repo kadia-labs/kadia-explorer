@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import {
 		savedAddresses,
 		MAX_SAVED_ADDRESSES,
@@ -277,7 +278,7 @@
 				<p>
 					Open a resolved address and choose Save address. Its activity is one click away from here.
 				</p>
-				<a href="/search">Find an address</a>
+				<a href={appPath('/search')}>Find an address</a>
 			</div>
 		{:else if !visibleItems.length}<div class="empty">
 				<h2>No saved addresses match</h2>
@@ -290,7 +291,7 @@
 						<span class="number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
 						<div class="entry-identity">
 							<h2>
-								<a href={`/address/${encodeURIComponent(item.address)}`}
+								<a href={appPath(`/address/${encodeURIComponent(item.address)}`)}
 									><bdi>{item.label || 'Saved address'}</bdi></a
 								>
 							</h2>
@@ -299,7 +300,9 @@
 							<p class="group-note">Group: <bdi>{item.group || 'Ungrouped'}</bdi></p>
 						</div>
 						<div class="entry-actions">
-							<a class="open" href={`/address/${encodeURIComponent(item.address)}#activity`}
+							<a
+								class="open"
+								href={appPath(`/address/${encodeURIComponent(item.address)}#activity`)}
 								>Open activity ↗</a
 							><SaveAddress compact address={item.address} /><button
 								type="button"

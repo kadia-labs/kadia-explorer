@@ -1,3 +1,5 @@
+import { apiUrl } from '../base-path.ts';
+
 const ID = /^[a-f0-9]{64}$/;
 const U128_MAX = (1n << 128n) - 1n;
 export const MEMPOOL_LIMIT = 100;
@@ -221,7 +223,11 @@ export function filterPending(items: PendingTransaction[], query: string): Pendi
 }
 
 export async function fetchMempool(signal: AbortSignal): Promise<unknown> {
-	const response = await fetch('/v1/mempool', { signal, credentials: 'omit', redirect: 'error' });
+	const response = await fetch(apiUrl('/mempool'), {
+		signal,
+		credentials: 'omit',
+		redirect: 'error'
+	});
 	if (!response.body)
 		throw new MempoolError('mempool_unavailable', 'The observation returned no response body.');
 	const reader = response.body.getReader();

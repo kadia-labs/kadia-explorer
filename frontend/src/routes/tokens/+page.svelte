@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { appPath } from '$lib/base-path';
 	import Panel from '$lib/components/Panel.svelte';
 	import TokenDiscovery from '$lib/components/TokenDiscovery.svelte';
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
@@ -29,7 +30,7 @@
 	function selectSort(id: TokenSort) {
 		// The sort lives in the query string so a link carries it; `replaceState` keeps flipping
 		// between the two out of the back button.
-		void goto(id === 'newest' ? '/tokens' : `/tokens?sort=${id}`, {
+		void goto(appPath(id === 'newest' ? '/tokens' : `/tokens?sort=${id}`), {
 			replaceState: true,
 			noScroll: true,
 			keepFocus: true
@@ -101,7 +102,7 @@
 				{#snippet children(token: TokenInfoDto)}
 					<tr>
 						<td class="name">
-							<a href={`/token/${token.id}`} title={token.name.trim() || token.id}>
+							<a href={appPath(`/token/${token.id}`)} title={token.name.trim() || token.id}>
 								{tokenDisplayName(token.name, token.id)}
 							</a>
 						</td>
@@ -109,7 +110,7 @@
 						<td class="num mono">{formatTokenAmount(token.supply, token.decimals)}</td>
 						<td class="num mono">{token.holder_count.toLocaleString('en-US')}</td>
 						<td class="num mono"
-							><a href={`/blocks/${token.mint_height}`}>{token.mint_height}</a></td
+							><a href={appPath(`/blocks/${token.mint_height}`)}>{token.mint_height}</a></td
 						>
 					</tr>
 				{/snippet}

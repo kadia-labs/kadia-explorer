@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { SvelteURL } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -87,7 +88,7 @@
 			<div class="snapshot" class:stale={exposure.stale}>
 				<strong>{exposure.stale ? 'Previous snapshot · stale' : 'Snapshot'}</strong>
 				<span
-					>{#if result.context.anchor}<a href={`/blocks/${result.context.anchor.block_id}`}
+					>{#if result.context.anchor}<a href={appPath(`/blocks/${result.context.anchor.block_id}`)}
 							>Block {result.context.anchor.height.toLocaleString('en-US')}</a
 						>{:else}Canonical block anchor unavailable{/if}</span
 				>
@@ -170,8 +171,8 @@
 							{@const kind = rentCategory(box, result.context.indexed_height, horizon)}
 							<li class:mature={kind === 'mature'}>
 								<div class="box-title">
-									<a class="box-id" href={`/box/${box.id}`}>{box.id}</a><span class="category"
-										>{RENT_CATEGORIES[kind]}</span
+									<a class="box-id" href={appPath(`/box/${box.id}`)}>{box.id}</a><span
+										class="category">{RENT_CATEGORIES[kind]}</span
 									>
 								</div>
 								<div class="box-facts">

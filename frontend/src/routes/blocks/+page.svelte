@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Panel from '$lib/components/Panel.svelte';
+	import { appPath } from '$lib/base-path';
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
 	import MinerChip from '$lib/components/MinerChip.svelte';
 	import Amount from '$lib/components/Amount.svelte';
@@ -47,7 +48,7 @@
 		{/snippet}
 		{#snippet children(block: BlockDto)}
 			<tr>
-				<td class="mono"><a href={`/blocks/${block.height}`}>{block.height}</a></td>
+				<td class="mono"><a href={appPath(`/blocks/${block.height}`)}>{block.height}</a></td>
 				<td><Age ms={block.timestamp} /></td>
 				<td class="num mono">{block.tx_count}</td>
 				<td class="num mono">{formatKb(block.size)}</td>

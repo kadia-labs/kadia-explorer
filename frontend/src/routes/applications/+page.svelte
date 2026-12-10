@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { page } from '$app/state';
 	import { api } from '$lib/api/endpoints';
 	import Icon from '$lib/components/Icon.svelte';
@@ -97,7 +98,9 @@
 				Follow supported swaps, liquidity orders and bridge deposits from the request to what the
 				indexed evidence shows.
 			</p>
-			<a href="/investigate">Build a transaction investigation <span aria-hidden="true">↗</span></a>
+			<a href={appPath('/investigate')}
+				>Build a transaction investigation <span aria-hidden="true">↗</span></a
+			>
 		</div>
 	</header>
 	<form class="inspect-form" onsubmit={load} aria-label="Inspect application activity">
@@ -155,7 +158,7 @@
 					</h2>
 				</div>
 				<div class="result-links">
-					<a href={`/${inspection.evidence.kind}/${inspection.evidence.value.id}`}
+					<a href={appPath(`/${inspection.evidence.kind}/${inspection.evidence.value.id}`)}
 						>Open raw details ↗</a
 					><a href={share}>Share this inspection ↗</a>
 				</div>
@@ -212,7 +215,7 @@
 					A reported external payout is separate from independently confirmed destination-chain
 					settlement.
 				</p>
-				<a href="/applications/rosen">Inspect a bridge deposit ↗</a>
+				<a href={appPath('/applications/rosen')}>Inspect a bridge deposit ↗</a>
 			</article>
 			<article>
 				<span class="number">03</span><Icon name="layers" size={24} />
@@ -225,7 +228,7 @@
 					Connections show transaction membership, without assigning ownership or allocating
 					payments.
 				</p>
-				<a href="/investigate">Open investigation workspace ↗</a>
+				<a href={appPath('/investigate')}>Open investigation workspace ↗</a>
 			</article>
 		</div>
 	</section>

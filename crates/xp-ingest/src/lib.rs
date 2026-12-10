@@ -335,7 +335,8 @@ pub async fn run(
                 // legitimately return an empty list), but on a real chain this guarantees
                 // the first block that spends a genesis box will halt ingest.
                 warn!(
-                    "node returned zero genesis boxes; a from-scratch mainnet sync will halt at height 1 — check the source"
+                    "node returned zero genesis boxes; a from-scratch {} sync will halt at height 1 — check the source",
+                    s.network().name()
                 );
             }
             s.seed_genesis(&boxes).map_err(ApplyErr::Store)?;

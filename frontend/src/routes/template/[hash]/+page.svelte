@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Panel from '$lib/components/Panel.svelte';
+	import { appPath } from '$lib/base-path';
 	import PageHead from '$lib/components/PageHead.svelte';
 	import Facts from '$lib/components/Facts.svelte';
 	import Fact from '$lib/components/Fact.svelte';
@@ -94,13 +95,13 @@
 				<span class="mono">{unspentCount.toLocaleString('en-US')}</span>
 			</Fact>
 			<Fact label="First seen">
-				<a class="mono" href={`/blocks/${template.first_seen}`}>{template.first_seen}</a>
+				<a class="mono" href={appPath(`/blocks/${template.first_seen}`)}>{template.first_seen}</a>
 			</Fact>
 			<Fact label="Example address">
 				{#if template.example_address}
 					<Hash
 						value={template.example_address}
-						href={`/address/${template.example_address}`}
+						href={appPath(`/address/${template.example_address}`)}
 						copy={false}
 						head={12}
 					/>

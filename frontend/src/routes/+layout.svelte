@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '$lib/styles/tokens.css';
+	import { appPath, BASE_PATH } from '$lib/base-path';
 	import '$lib/styles/base.css';
 	import '$lib/styles/appearances.css';
 	import '$lib/styles/kadia.css';
@@ -13,6 +14,7 @@
 	import AppearancePicker from '$lib/components/AppearancePicker.svelte';
 	import Icon, { type IconName } from '$lib/components/Icon.svelte';
 	import { onMount } from 'svelte';
+	import { IS_TESTNET } from '$lib/network';
 
 	let { children } = $props();
 
@@ -52,27 +54,37 @@
 	}
 
 	const navLinks: NavLink[] = [
-		{ href: '/', label: 'Home', icon: 'home', primary: true, tab: true },
-		{ href: '/blocks', label: 'Blocks', icon: 'blocks', primary: true, tab: true },
-		{ href: '/txs', label: 'Transactions', icon: 'txs', primary: true, tab: true },
-		{ href: '/mempool', label: 'Mempool', icon: 'clock', tab: true },
-		{ href: '/mining', label: 'Mining', icon: 'blocks' },
-		{ href: '/richlist', label: 'Rich list', icon: 'richlist', tab: true },
-		{ href: '/tokens', label: 'Tokens', icon: 'token', tab: true },
+		{ href: appPath('/'), label: 'Home', icon: 'home', primary: true, tab: true },
+		{ href: appPath('/blocks'), label: 'Blocks', icon: 'blocks', primary: true, tab: true },
+		{ href: appPath('/txs'), label: 'Transactions', icon: 'txs', primary: true, tab: true },
+		{ href: appPath('/mempool'), label: 'Mempool', icon: 'clock', tab: true },
+		{ href: appPath('/mining'), label: 'Mining', icon: 'blocks' },
+		{ href: appPath('/richlist'), label: 'Rich list', icon: 'richlist', tab: true },
+		{ href: appPath('/tokens'), label: 'Tokens', icon: 'token', tab: true },
 		{
-			href: '/rent',
+			href: appPath('/rent'),
 			label: 'Storage rent',
 			compactLabel: 'Rent',
 			icon: 'rent-coin',
 			primary: true,
 			tab: true
 		},
-		{ href: '/saved', label: 'Saved addresses', compactLabel: 'Saved', icon: 'addresses' },
-		{ href: '/applications', label: 'Applications', icon: 'layers' },
-		{ href: '/investigate', label: 'Investigate', icon: 'trace' },
-		{ href: '/network', label: 'Network history', compactLabel: 'Network', icon: 'status' },
-		{ href: '/developers', label: 'API playground', compactLabel: 'API', icon: 'contract' },
-		{ href: '/status', label: 'Status', icon: 'status' }
+		{ href: appPath('/saved'), label: 'Saved addresses', compactLabel: 'Saved', icon: 'addresses' },
+		{ href: appPath('/applications'), label: 'Applications', icon: 'layers' },
+		{ href: appPath('/investigate'), label: 'Investigate', icon: 'trace' },
+		{
+			href: appPath('/network'),
+			label: 'Network history',
+			compactLabel: 'Network',
+			icon: 'status'
+		},
+		{
+			href: appPath('/developers'),
+			label: 'API playground',
+			compactLabel: 'API',
+			icon: 'contract'
+		},
+		{ href: appPath('/status'), label: 'Status', icon: 'status' }
 	];
 	// The tabs use the short labels ("Rent", "API"); the More menu and the phone bar the full ones.
 	const compactNav = true;
@@ -102,7 +114,9 @@
 
 	function isCurrent(href: string): boolean {
 		if (isActive(href)) return true;
-		const first = `/${page.url.pathname.split('/')[1] ?? ''}`;
+		// page.url.pathname includes the base path ('/testnet/blocks/42'), so strip it
+		// before taking the first segment: the section map keys are plain app routes.
+		const first = `/${page.url.pathname.slice(BASE_PATH.length).split('/')[1] ?? ''}`;
 		return SECTION_OF[first] === href;
 	}
 
@@ -169,17 +183,20 @@
 			{#each kadiaProducts as product (product.label)}
 				<a href={product.href}>{product.label}</a>
 			{/each}
-			<a href="/" aria-current="true">Explorer</a>
+			<a href={appPath('/')} aria-current="true">Explorer</a>
 		</div>
 	</nav>
 	<aside class="rail">
 		<div class="rail-in">
-			<a class="brand" href="/" aria-label="Kadia Ergo Explorer">
+			<a class="brand" href={appPath('/')} aria-label="Kadia Ergo Explorer">
 				<span class="mark" aria-hidden="true">Σ</span>
 				<span class="wordmark">
 					<span class="name">Kadia</span>
 					<span class="sub">Ergo Explorer</span>
 				</span>
+				{#if IS_TESTNET}
+					<span class="network-badge" title="This explorer indexes the Ergo testnet">Testnet</span>
+				{/if}
 			</a>
 
 			<nav class="nav" aria-label="Primary">
@@ -227,7 +244,7 @@
 			<div class="rail-foot">
 				<!-- The chain's state, restated where the eye rests between navigations. Every figure
 			     comes from /v1/status; nothing here is estimated. -->
-				<a class="chain" href="/status" title={h.detail}>
+				<a class="chain" href={appPath('/status')} title={h.detail}>
 					<span class="chain-head">
 						<span class="dot tone-{h.tone}" aria-hidden="true"></span>
 						Ergo mainnet
@@ -293,14 +310,14 @@
 
 		<footer class="foot">
 			<div class="foot-in">
-				<a class="brand small" href="/">
+				<a class="brand small" href={appPath('/')}>
 					<span class="mark" aria-hidden="true">Σ</span>
 					<span class="wordmark"><span class="name">Kadia</span></span>
 				</a>
 				<p class="foot-line">Open source, built for a fairer and more open future.</p>
 				<nav class="foot-links" aria-label="Footer">
-					<a href="/developers">API</a>
-					<a href="/status">Status</a>
+					<a href={appPath('/developers')}>API</a>
+					<a href={appPath('/status')}>Status</a>
 					<a href="https://github.com/arkadianet" rel="noreferrer">GitHub</a>
 				</nav>
 				<span class="pill mainnet"><span class="dot tone-{h.tone}"></span>Ergo mainnet</span>
@@ -427,6 +444,18 @@
 		font-size: 11px;
 		font-weight: 500;
 		color: var(--ink-fg-muted);
+	}
+
+	.network-badge {
+		flex: none;
+		margin-left: auto;
+		padding: 1px 8px;
+		border: 1px solid var(--warn);
+		border-radius: 999px;
+		color: var(--warn-ink);
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 1.5;
 	}
 
 	.nav ul {

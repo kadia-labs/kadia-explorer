@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { appPath } from '$lib/base-path';
 	import { page } from '$app/state';
 	import Panel from '$lib/components/Panel.svelte';
 	import PageHead from '$lib/components/PageHead.svelte';
@@ -145,11 +146,11 @@
 			</div>
 			<div>
 				<dt>First seen</dt>
-				<dd><a href={`/blocks/${info.first_seen}`}>{info.first_seen}</a></dd>
+				<dd><a href={appPath(`/blocks/${info.first_seen}`)}>{info.first_seen}</a></dd>
 			</div>
 			<div>
 				<dt>Last seen</dt>
-				<dd><a href={`/blocks/${info.last_seen}`}>{info.last_seen}</a></dd>
+				<dd><a href={appPath(`/blocks/${info.last_seen}`)}>{info.last_seen}</a></dd>
 			</div>
 		</dl>
 	</div>
@@ -171,10 +172,11 @@
 							     falls back to its truncated id in mono. Either way the cell links to the
 							     token's own page. -->
 								{#if token.name}
-									<a class="token-name" href={`/token/${token.id}`} title={token.id}>{token.name}</a
+									<a class="token-name" href={appPath(`/token/${token.id}`)} title={token.id}
+										>{token.name}</a
 									>
 								{:else}
-									<a class="mono" href={`/token/${token.id}`} title={token.id}
+									<a class="mono" href={appPath(`/token/${token.id}`)} title={token.id}
 										>{truncateMiddle(token.id)}</a
 									>
 								{/if}
@@ -221,11 +223,11 @@
 								<td
 									><Hash
 										value={tx.id}
-										href={`/tx/${tx.id}?address=${encodeURIComponent(addr)}`}
+										href={appPath(`/tx/${tx.id}?address=${encodeURIComponent(addr)}`)}
 										copy={false}
 									/></td
 								>
-								<td class="num mono"><a href={`/blocks/${tx.height}`}>{tx.height}</a></td>
+								<td class="num mono"><a href={appPath(`/blocks/${tx.height}`)}>{tx.height}</a></td>
 								<td><Age ms={tx.timestamp} /></td>
 								<td class="num"><Amount nano={tx.fee} maxFrac={3} /></td>
 							</tr>
@@ -254,10 +256,10 @@
 						{/snippet}
 						{#snippet children(box: BoxDto)}
 							<tr>
-								<td><Hash value={box.id} href={`/box/${box.id}`} copy={false} /></td>
+								<td><Hash value={box.id} href={appPath(`/box/${box.id}`)} copy={false} /></td>
 								<td class="num"><Amount nano={box.value} maxFrac={9} /></td>
 								<td class="num mono"
-									><a href={`/blocks/${box.creation_height}`}>{box.creation_height}</a></td
+									><a href={appPath(`/blocks/${box.creation_height}`)}>{box.creation_height}</a></td
 								>
 								<td class="num mono">{box.tokens.length}</td>
 								<td><RentBadge rent={box.rent} {tip} /></td>
@@ -294,14 +296,14 @@
 						{/snippet}
 						{#snippet children(box: BoxDto)}
 							<tr>
-								<td><Hash value={box.id} href={`/box/${box.id}`} copy={false} /></td>
+								<td><Hash value={box.id} href={appPath(`/box/${box.id}`)} copy={false} /></td>
 								<td class="num"><Amount nano={box.value} maxFrac={9} /></td>
 								<td class="num mono"
-									><a href={`/blocks/${box.creation_height}`}>{box.creation_height}</a></td
+									><a href={appPath(`/blocks/${box.creation_height}`)}>{box.creation_height}</a></td
 								>
 								<td>
 									{#if box.spent_by}
-										<Hash value={box.spent_by} href={`/tx/${box.spent_by}`} copy={false} />
+										<Hash value={box.spent_by} href={appPath(`/tx/${box.spent_by}`)} copy={false} />
 									{:else}
 										<span class="muted">—</span>
 									{/if}

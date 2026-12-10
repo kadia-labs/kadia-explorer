@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api } from '$lib/api/endpoints';
@@ -220,7 +221,7 @@
 	</p>
 	{#if metadata}<div class="activity-snapshot">
 			<p>
-				{#if metadata.anchor}Snapshot <a href={`/blocks/${metadata.anchor.height}`}
+				{#if metadata.anchor}Snapshot <a href={appPath(`/blocks/${metadata.anchor.height}`)}
 						>block {metadata.anchor.height.toLocaleString('en-US')}</a
 					>{:else}No indexed block snapshot{/if} · {items.length} transactions loaded · {scanned} candidates
 				scanned
@@ -299,13 +300,15 @@
 					<div class="entry-top">
 						<span class="direction" class:uncertain={item.direction === 'unknown'}
 							>{item.direction}</span
-						><a class="receipt-link" href={`/tx/${item.id}?address=${encodeURIComponent(address)}`}
+						><a
+							class="receipt-link"
+							href={appPath(`/tx/${item.id}?address=${encodeURIComponent(address)}`)}
 							>View receipt ↗</a
 						>
 					</div>
 					<Hash
 						value={item.id}
-						href={`/tx/${item.id}?address=${encodeURIComponent(address)}`}
+						href={appPath(`/tx/${item.id}?address=${encodeURIComponent(address)}`)}
 						copy={false}
 						head={12}
 					/>
@@ -316,7 +319,7 @@
 								.replace('T', ' ')
 								.replace('.000Z', ' UTC')}</time
 						>
-						· <a href={`/blocks/${item.height}`}>{item.height.toLocaleString('en-US')}</a>
+						· <a href={appPath(`/blocks/${item.height}`)}>{item.height.toLocaleString('en-US')}</a>
 					</p>
 				</div>
 				<div class="activity-changes">
@@ -341,7 +344,7 @@
 												? 'Unknown'
 												: `${BigInt(token.delta) > 0n ? '+' : ''}${formatTokenAmount(token.delta, token.decimals)}`}</strong
 										>
-										<a href={`/token/${token.id}`}
+										<a href={appPath(`/token/${token.id}`)}
 											><bdi>{token.name?.trim() || 'Unnamed token'}</bdi></a
 										><small class="mono"
 											>{truncateMiddle(token.id)}{token.decimals === null

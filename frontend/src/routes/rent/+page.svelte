@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { appPath } from '$lib/base-path';
 	import { page } from '$app/state';
 	import Panel from '$lib/components/Panel.svelte';
 	import Tabs from '$lib/components/Tabs.svelte';
@@ -75,19 +76,19 @@
 					>{/snippet}
 				{#snippet children(item: RentItemDto)}<tr>
 						<td
-							><a href={`/blocks/${item.maturity_height}`}>{item.maturity_height}</a><Badge
+							><a href={appPath(`/blocks/${item.maturity_height}`)}>{item.maturity_height}</a><Badge
 								tone={item.box.rent.collectible ? 'danger' : 'neutral'}
 								>{item.box.rent.collectible ? 'claimable' : 'not collectible'}</Badge
 							></td
 						>
-						<td><Hash value={item.box.id} href={`/box/${item.box.id}`} copy={false} /></td>
+						<td><Hash value={item.box.id} href={appPath(`/box/${item.box.id}`)} copy={false} /></td>
 						<td><Amount nano={item.box.value} maxFrac={9} /></td><td
 							><Amount nano={item.box.rent.due_nano} maxFrac={9} /></td
 						>
 						<td
 							>{#if item.box.address}<Hash
 									value={item.box.address}
-									href={`/address/${item.box.address}`}
+									href={appPath(`/address/${item.box.address}`)}
 									copy={false}
 								/>{:else}<span class="muted" title="script address unavailable"
 									><Hash value={item.box.tree_hash} copy={false} /></span

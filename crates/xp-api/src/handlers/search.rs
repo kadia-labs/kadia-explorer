@@ -51,7 +51,7 @@ pub async fn search(
         }
         // Validate network, checksum and script. P2S prefixes vary with script length;
         // neither the first character nor the text length identifies an Ergo address.
-        if xp_wire::tree::address_tree_hash(&q).is_ok() {
+        if xp_wire::tree::address_tree_hash(rd.network(), &q).is_ok() {
             return match rd.tree_by_address(&q)? {
                 Some(_) => Ok(SearchDto::single("address", q)),
                 None => Err(ApiError::NotFound),

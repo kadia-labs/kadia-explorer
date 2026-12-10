@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { goto } from '$app/navigation';
 	import Panel from '$lib/components/Panel.svelte';
 	import TokenDiscovery from '$lib/components/TokenDiscovery.svelte';
@@ -57,7 +58,10 @@
 		formError = null;
 		// The lookup goes into the query string rather than into local state: that is what
 		// makes it survive a reload and makes the result list a link somebody can send on.
-		void goto(`/search?reg=${reg}&value=${checked.hex}`, { noScroll: true, keepFocus: true });
+		void goto(appPath(`/search?reg=${reg}&value=${checked.hex}`), {
+			noScroll: true,
+			keepFocus: true
+		});
 	}
 
 	// ---------------------------------------------------------------------------- results
@@ -117,7 +121,7 @@
 		{:else if data.q}
 			<EmptyState message={`No match for "${data.q}". ${hint}`} />
 			{#if data.trackId}<p class="tracking-link">
-					Expecting a newly sent transaction? <a href={`/tx/${data.trackId}`}
+					Expecting a newly sent transaction? <a href={appPath(`/tx/${data.trackId}`)}
 						>Track this ID as a transaction</a
 					>. An unknown ID may also refer to another kind of entity.
 				</p>{/if}

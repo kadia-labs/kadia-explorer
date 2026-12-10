@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Hash from './Hash.svelte';
+	import { appPath } from '$lib/base-path';
 	import Amount from './Amount.svelte';
 	import RentBadge from './RentBadge.svelte';
 	import RegistersTable from './RegistersTable.svelte';
@@ -35,7 +36,12 @@
 		<dt>Address</dt>
 		<dd>
 			{#if box.address}
-				<Hash value={box.address} href={`/address/${box.address}`} copy={false} head={10} />
+				<Hash
+					value={box.address}
+					href={appPath(`/address/${box.address}`)}
+					copy={false}
+					head={10}
+				/>
 			{:else}
 				<span class="muted" title="No P2PK/P2S address — showing the ergo tree hash"
 					><Hash value={box.tree_hash} copy={false} head={10} /></span
@@ -44,15 +50,15 @@
 		</dd>
 
 		<dt>Box</dt>
-		<dd><Hash value={box.id} href={`/box/${box.id}`} copy={false} head={10} /></dd>
+		<dd><Hash value={box.id} href={appPath(`/box/${box.id}`)} copy={false} head={10} /></dd>
 
 		{#if box.spent_by}
 			<dt>Spent by</dt>
 			<dd>
-				<Hash value={box.spent_by} href={`/tx/${box.spent_by}`} copy={false} head={10} />
+				<Hash value={box.spent_by} href={appPath(`/tx/${box.spent_by}`)} copy={false} head={10} />
 				{#if box.spent_height !== null}
 					<span class="muted"
-						>at <a href={`/blocks/${box.spent_height}`}>{box.spent_height}</a></span
+						>at <a href={appPath(`/blocks/${box.spent_height}`)}>{box.spent_height}</a></span
 					>
 				{/if}
 			</dd>
@@ -66,9 +72,11 @@
 				{#each box.tokens as token, i (i)}
 					<li>
 						{#if token.name}
-							<a class="token-name" href={`/token/${token.id}`} title={token.id}>{token.name}</a>
+							<a class="token-name" href={appPath(`/token/${token.id}`)} title={token.id}
+								>{token.name}</a
+							>
 						{:else}
-							<a class="mono" href={`/token/${token.id}`} title={token.id}
+							<a class="mono" href={appPath(`/token/${token.id}`)} title={token.id}
 								>{truncateMiddle(token.id)}</a
 							>
 						{/if}

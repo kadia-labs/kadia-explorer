@@ -8,6 +8,9 @@ const APP_PORT = 4173;
 export default defineConfig({
 	testDir: 'tests/e2e',
 	testMatch: '**/*.spec.ts',
+	// The testnet-under-/testnet specs need their own build (PUBLIC_NETWORK=testnet) and
+	// preview server; they run via playwright.testnet.config.ts (npm run test:e2e:testnet).
+	testIgnore: 'testnet/**',
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,

@@ -3,6 +3,12 @@
 # A configured ceiling below occupancy refuses startup. Reaching it aborts the batch.
 # Set above current occupancy + next batch additions, then restart to resume.
 
+# Which chain to index: "mainnet" (default) or "testnet". The network decides the address
+# prefix, the genesis records recognized for supply/exact history, and the labels shown.
+# It is recorded in the database when the store is first created: a store built for one
+# network refuses to open as the other, so a testnet explorer needs its own data_dir.
+# network = "testnet"
+
 data_dir = "./data"
 bind = "127.0.0.1:8090"
 [source]

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { appPath } from '$lib/base-path';
 	import Icon from '$lib/components/Icon.svelte';
 
 	interface Props {
@@ -22,7 +23,7 @@
 		e.preventDefault();
 		const trimmed = q.replace(/^[\t\n\v\f\r ]+|[\t\n\v\f\r ]+$/g, '');
 		if (!trimmed) return;
-		goto(`/search?q=${encodeURIComponent(trimmed)}`);
+		goto(appPath(`/search?q=${encodeURIComponent(trimmed)}`));
 	}
 
 	function isTypingTarget(target: EventTarget | null): boolean {

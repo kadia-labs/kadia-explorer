@@ -81,6 +81,10 @@ if [[ $suite != rust ]]; then
     run_gate mcp "$root/tools/mcp" 'npm test'
     run_gate frontend "$root/frontend" 'npm test && npm run check && npm run lint && npm run build'
     run_gate playwright "$root/frontend" 'npx playwright test --workers=4'
+    # Separate gate: the testnet build (PUBLIC_NETWORK=testnet, served under the
+    # /testnet base path) needs its own build + preview, which must not run in
+    # parallel with the mainnet build above (both write frontend/build).
+    run_gate playwright-testnet "$root/frontend" 'npx playwright test --config playwright.testnet.config.ts --workers=4'
 fi
 # Build hashes are supplementary; logs and manifest identify unsuccessful builds too.
 if [[ $frontend_passed == 1 && -d frontend/build ]]; then

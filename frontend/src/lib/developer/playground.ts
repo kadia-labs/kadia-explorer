@@ -1,3 +1,5 @@
+import { apiUrl, appPath } from '../base-path.ts';
+
 /** A curated GET-only request catalog, kept against the current Rust handlers. */
 export interface Field {
 	name: string;
@@ -420,7 +422,7 @@ export function buildRequest(key: string, values: Record<string, string>): strin
 		if (from > to) throw new Error('First height must not exceed last height.');
 		if (to - from >= 20160) throw new Error('Choose at most 20,160 blocks per request.');
 	}
-	return `/v1${path}${params.size ? `?${params}` : ''}`;
+	return `${apiUrl(path)}${params.size ? `?${params}` : ''}`;
 }
 export function sharePath(key: string, values: Record<string, string>): string {
 	buildRequest(key, values);
@@ -429,7 +431,7 @@ export function sharePath(key: string, values: Record<string, string>): string {
 		const value = values[field.name]?.trim();
 		if (value) params.set(`p.${field.name}`, value);
 	}
-	return `/developers?${params}`;
+	return appPath(`/developers?${params}`);
 }
 export function readShare(params: URLSearchParams) {
 	const key = params.get('endpoint') ?? 'status';
@@ -445,7 +447,7 @@ export function curlCommand(origin: string, path: string): string {
 	const url = new URL(origin);
 	if (
 		!['http:', 'https:'].includes(url.protocol) ||
-		!path.startsWith('/v1/') ||
+		!path.startsWith(apiUrl('/')) ||
 		/[\r\n]/.test(path)
 	)
 		throw new Error('Invalid API URL.');
