@@ -25,7 +25,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use redb::{ReadableTable, Table, WriteTransaction};
-use xp_types::{Gidx, Hash32};
+use xp_types::{Gidx, Hash32, Network};
 
 use crate::keys::{gidx_of_composite, k_hash_gidx, k_u64};
 use crate::rows::{BoxRow, TemplateRow, TreeRow, TxRow, UndoRow};
@@ -85,7 +85,7 @@ impl Store {
             .lock()
             .unwrap_or_else(|e| e.into_inner());
         let txn = crate::begin_write(&self.db)?;
-        let mut report = reparse(&txn, trees)?;
+        let mut report = reparse(&txn, trees, self.network)?;
         if commit {
             txn.commit()?;
         } else {
@@ -172,7 +172,11 @@ fn row_now(boxes: &[BoxAt]) -> Option<TemplateRow> {
     })
 }
 
-fn reparse(txn: &WriteTransaction, trees: &[Hash32]) -> Result<ReparseReport, StoreError> {
+fn reparse(
+    txn: &WriteTransaction,
+    trees: &[Hash32],
+    network: Network,
+) -> Result<ReparseReport, StoreError> {
     let mut ergo_trees = txn.open_table(ERGO_TREES)?;
     let tree_boxes = txn.open_table(TREE_BOXES)?;
     let tree_unspent = txn.open_table(TREE_UNSPENT)?;
@@ -200,7 +204,7 @@ fn reparse(txn: &WriteTransaction, trees: &[Hash32]) -> Result<ReparseReport, St
                 hex::encode(tree)
             )));
         }
-        let (derived, parsed) = TreeRow::derive(&stored.tree_bytes);
+        let (derived, parsed) = TreeRow::derive(network, &stored.tree_bytes);
         if !parsed || derived.template_hash == ZERO {
             return Err(refused(format!(
                 "tree {} does not parse with this build",

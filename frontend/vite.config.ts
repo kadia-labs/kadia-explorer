@@ -9,6 +9,13 @@ import { defineConfig } from 'vitest/config';
 const API_PROXY = process.env.VITE_API_PROXY ?? 'http://127.0.0.1:18090';
 
 export default defineConfig({
+	// Vite only exposes variables whose prefix is listed here on `import.meta.env`. The
+	// default is `['VITE_']`, so `PUBLIC_NETWORK` (set at build time for the testnet
+	// frontend: `PUBLIC_NETWORK=testnet npm run build`) would be `undefined` and the
+	// Testnet badge would never render. Adding `PUBLIC_` makes it visible; with no
+	// `PUBLIC_*` variable set (the mainnet build) nothing extra is defined, so that
+	// bundle is unchanged. See SvelteKit's note that `envPrefix` "must be set separately".
+	envPrefix: ['VITE_', 'PUBLIC_'],
 	plugins: [
 		sveltekit({
 			compilerOptions: {

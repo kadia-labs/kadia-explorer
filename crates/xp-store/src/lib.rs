@@ -23,7 +23,7 @@ use blake2::Blake2b;
 use redb::{Database, ReadableTable, TableHandle};
 use std::path::Path;
 use tables::*;
-use xp_types::Hash32;
+use xp_types::{Hash32, Network};
 
 /// Begins every write the store makes. Each commit made this way saves redb's allocator state
 /// (quick-repair, which implies two-phase commit), so reopening after a crash, an OOM kill or a
@@ -61,6 +61,15 @@ pub(crate) fn meta_u64(b: &[u8]) -> Result<u64, StoreError> {
     ))
 }
 
+/// Decodes an exactly-1-byte meta value (the stored network tag), failing with
+/// [`StoreError::Corrupt`] on any other width.
+pub(crate) fn meta_u8(b: &[u8]) -> Result<u8, StoreError> {
+    match b {
+        [v] => Ok(*v),
+        _ => Err(StoreError::Corrupt("bad meta width")),
+    }
+}
+
 pub struct Store {
     #[cfg(feature = "test-lookup-counts")]
     pub(crate) lookups: std::sync::Arc<[std::sync::atomic::AtomicU64; 3]>,
@@ -71,6 +80,7 @@ pub struct Store {
     #[cfg(feature = "test-lookup-counts")]
     read_transactions: std::sync::atomic::AtomicU64,
     register_index_ceiling: Option<u64>,
+    network: Network,
 }
 
 impl Store {
@@ -111,6 +121,21 @@ impl Store {
         path: &Path,
         ceiling: Option<u64>,
     ) -> Result<Store, StoreError> {
+        Self::open_with_network(path, ceiling, Network::Mainnet)
+    }
+
+    /// Opens (creating if absent) the redb database at `path` for one [`Network`]: a fresh
+    /// database records the network in its meta table ([`tables::META_NETWORK`]); an
+    /// existing one must hold the same network tag or the open is refused, so a database
+    /// built for one chain can never be opened by a process configured for the other.
+    /// Stores written before network metadata existed are mainnet stores (their tree rows
+    /// hold mainnet addresses): they open as mainnet without being written to, and are
+    /// refused as testnet.
+    pub fn open_with_network(
+        path: &Path,
+        ceiling: Option<u64>,
+        network: Network,
+    ) -> Result<Store, StoreError> {
         use redb::ReadableTableMetadata;
         let db = Database::create(path)?;
         let txn = begin_write(&db)?;
@@ -123,11 +148,36 @@ impl Store {
                 .get(META_SCHEMA)?
                 .map(|v| meta_u32(v.value()))
                 .transpose()?;
+            let stored_network = meta
+                .get(META_NETWORK)?
+                .map(|v| meta_u8(v.value()))
+                .transpose()?;
             match existing {
                 None => {
                     meta.insert(META_SCHEMA, keys::k_u32(SCHEMA_VERSION).as_slice())?;
+                    // Only a freshly created database records its network; existing
+                    // stores are never written to here (see the legacy arm below).
+                    meta.insert(META_NETWORK, &[network.tag()][..])?;
                 }
-                Some(v) if v == SCHEMA_VERSION => {}
+                Some(v) if v == SCHEMA_VERSION => match stored_network {
+                    // Nothing is written to a pre-metadata store: it stays byte-identical.
+                    None if network == Network::Mainnet => {}
+                    None => {
+                        return Err(StoreError::LegacyStoreNeedsMainnet {
+                            configured: network.name(),
+                        });
+                    }
+                    Some(tag) => {
+                        let stored =
+                            Network::from_tag(tag).ok_or(StoreError::Corrupt("bad network tag"))?;
+                        if stored != network {
+                            return Err(StoreError::NetworkMismatch {
+                                stored: stored.name(),
+                                configured: network.name(),
+                            });
+                        }
+                    }
+                },
                 Some(_) => return Err(StoreError::Corrupt("schema version mismatch")),
             }
             if meta.get(META_INDEXED_HEIGHT)?.is_some()
@@ -155,9 +205,16 @@ impl Store {
             read_transactions: Default::default(),
             register_index_ceiling: ceiling,
             db,
+            network,
             #[cfg(feature = "test-lookup-counts")]
             lookups: Default::default(),
         })
+    }
+
+    /// The network this store was opened for: the chain its tree rows, genesis records
+    /// and supply figures describe.
+    pub fn network(&self) -> Network {
+        self.network
     }
 
     /// Height of the last block applied, or `None` for an empty store.
@@ -306,6 +363,20 @@ pub enum StoreError {
     Redb(String),
     #[error("corrupt row: {0}")]
     Corrupt(&'static str),
+    /// The database records a different network than the one configured for this process.
+    #[error(
+        "store was created for the {stored} network; refusing to open it as {configured} (point the config at the network the store was built for, or start a fresh store for {configured})"
+    )]
+    NetworkMismatch {
+        stored: &'static str,
+        configured: &'static str,
+    },
+    /// A store written before network metadata existed holds mainnet addresses in its tree
+    /// rows, so it can only ever be opened as mainnet.
+    #[error(
+        "store predates network metadata and holds mainnet addresses; it can only be opened as mainnet, not as {configured}"
+    )]
+    LegacyStoreNeedsMainnet { configured: &'static str },
     /// A maintenance request that does not fit this store (see [`Store::reparse_fallback_trees`]).
     #[error("reparse refused: {0}")]
     ReparseRefused(String),

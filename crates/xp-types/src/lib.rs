@@ -1,4 +1,7 @@
+pub mod network;
 pub mod rent;
+
+pub use network::Network;
 
 pub type Hash32 = [u8; 32];
 pub type Gidx = u64;
@@ -29,6 +32,8 @@ id_newtype!(TreeHash);
 pub enum TypesError {
     #[error("bad 32-byte hex: {0}")]
     BadHex(String),
+    #[error("unknown value {0:?}; expected \"mainnet\" or \"testnet\"")]
+    BadValue(String),
 }
 
 pub fn parse_hex32(s: &str) -> Result<Hash32, TypesError> {

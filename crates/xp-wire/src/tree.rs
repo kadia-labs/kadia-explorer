@@ -10,12 +10,20 @@ use ergo_ser::ergo_tree::{read_ergo_tree, template_hash_from_bytes, ErgoTree};
 use ergo_ser::opcode::Expr;
 use ergo_ser::sigma_type::SigmaType;
 use ergo_ser::sigma_value::{SigmaBoolean, SigmaValue};
-use xp_types::{Hash32, TreeHash};
+use xp_types::{Hash32, Network, TreeHash};
 
 use crate::WireError;
 
-/// The store indexes mainnet only: genesis seeding, supply and exact history assume it.
-const NETWORK: NetworkPrefix = NetworkPrefix::Mainnet;
+/// Maps the explorer's [`Network`] onto the address prefix byte the node's crates use. A
+/// function rather than a trait impl: both types are foreign to this crate. One place
+/// does the mapping, so every address the store writes or reads goes through the same
+/// encoding the node uses for the configured network.
+pub fn network_prefix(network: Network) -> NetworkPrefix {
+    match network {
+        Network::Mainnet => NetworkPrefix::Mainnet,
+        Network::Testnet => NetworkPrefix::Testnet,
+    }
+}
 
 pub fn blake2b256(data: &[u8]) -> Hash32 {
     let mut h = Blake2b::<U32>::new();
@@ -57,7 +65,7 @@ pub fn template_hash_of(tree_bytes: &[u8]) -> Result<Hash32, WireError> {
     template_hash_from_bytes(tree_bytes).map_err(|e| WireError::Tree(format!("{e:?}")))
 }
 
-pub fn tree_info(tree_bytes: &[u8]) -> Result<TreeInfo, WireError> {
+pub fn tree_info(network: Network, tree_bytes: &[u8]) -> Result<TreeInfo, WireError> {
     let template_hash = template_hash_of(tree_bytes)?;
     let tree = parse(tree_bytes)?;
     let kind = if is_p2pk(&tree) {
@@ -67,7 +75,7 @@ pub fn tree_info(tree_bytes: &[u8]) -> Result<TreeInfo, WireError> {
     };
     Ok(TreeInfo {
         template_hash,
-        address: encode_address(NETWORK, &tree, tree_bytes),
+        address: encode_address(network_prefix(network), &tree, tree_bytes),
         kind,
     })
 }
@@ -86,11 +94,12 @@ fn is_p2pk(tree: &ErgoTree) -> bool {
         )
 }
 
-/// The hash of the tree an address locks to, for the supported network, without requiring
+/// The hash of the tree an address locks to, for the configured network, without requiring
 /// that tree to have appeared on chain. P2S embeds its tree verbatim; P2PK stands for the
 /// canonical `0008cd ‖ pubkey` tree. P2SH is refused: it names no tree that can be indexed.
-pub fn address_tree_hash(address: &str) -> Result<TreeHash, WireError> {
-    decode_address_to_tree_hash(address, NETWORK)
+/// An address of the other network does not decode: its prefix byte fails the check.
+pub fn address_tree_hash(network: Network, address: &str) -> Result<TreeHash, WireError> {
+    decode_address_to_tree_hash(address, network_prefix(network))
         .map(TreeHash)
         .map_err(|e| WireError::Tree(format!("{e:?}")))
 }

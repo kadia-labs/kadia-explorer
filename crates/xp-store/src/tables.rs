@@ -74,6 +74,11 @@ pub const META_INDEXED_HEIGHT: &[u8] = b"indexed_height";
 pub const META_NEXT_BOX_GIDX: &[u8] = b"next_box_gidx";
 pub const META_NEXT_TX_GIDX: &[u8] = b"next_tx_gidx";
 pub const META_SCHEMA: &[u8] = b"schema_version";
+/// The network the database was created for, as one byte (`xp_types::Network::tag`):
+/// `0` mainnet, `1` testnet. Written only when a fresh database is created; stores that
+/// predate it are read as mainnet and refuse to open as testnet. `Store::open_with_network`
+/// compares it against the configured network and refuses a mismatch.
+pub const META_NETWORK: &[u8] = b"network";
 /// Set to `[1]` once the chain-spec genesis boxes have been written into the store by
 /// `Store::seed_genesis`. Distinct from `META_INDEXED_HEIGHT`: genesis boxes belong to no
 /// block, so seeding them leaves the store's indexed height untouched (still `None`).

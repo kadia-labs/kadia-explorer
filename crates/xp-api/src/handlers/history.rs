@@ -10,7 +10,7 @@ use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap};
 use std::time::{Duration, Instant};
 use xp_store::{rows::BoxRow, Reader};
-use xp_types::Hash32;
+use xp_types::{Hash32, Network};
 
 const CANDIDATE_CAP: usize = 100_000;
 const SCALAR_DEADLINE: Duration = Duration::from_secs(4);
@@ -169,13 +169,13 @@ struct Request {
     limit: usize,
 }
 impl Request {
-    fn parse(addr: &str, p: Params, paged: bool) -> Result<Self, ApiError> {
+    fn parse(network: Network, addr: &str, p: Params, paged: bool) -> Result<Self, ApiError> {
         // Bound Base58 decoding even when invoked independently of the HTTP URI limit.
         if addr.len() > 4096 {
             return Err(invalid("address too long"));
         }
-        let tree = xp_wire::tree::address_tree_hash(addr)
-            .map_err(|_| invalid("invalid mainnet address"))?
+        let tree = xp_wire::tree::address_tree_hash(network, addr)
+            .map_err(|_| invalid(&format!("invalid {} address", network.name())))?
             .0;
         let h = p
             .height
@@ -225,11 +225,14 @@ impl Request {
     }
 
     fn anchor(&self, rd: &Reader) -> Result<(Anchor, Option<u32>), ApiError> {
-        if !rd.mainnet_genesis()? {
+        if !rd.genesis_recognized()? {
             return Err(problem(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "history_unavailable",
-                "Exact history requires a full mainnet genesis-seeded store.",
+                &format!(
+                    "Exact history requires a full {} genesis-seeded store.",
+                    rd.network().name()
+                ),
             ));
         }
         self.canonical_anchor(rd)
@@ -304,7 +307,7 @@ impl Scan {
         admit: impl FnMut(usize) -> Result<(), xp_store::StoreError>,
     ) -> Result<u32, ApiError> {
         if row.tx_id == [0; 32] {
-            if xp_store::read::MAINNET_GENESIS
+            if xp_store::read::genesis_records(rd.network())
                 .iter()
                 .any(|(g, _)| *g == hex::encode(id))
             {
@@ -383,8 +386,13 @@ impl Default for CompareLimits {
     }
 }
 
-fn comparison_requests(addr: &str, params: CompareParams) -> Result<(Request, Request), ApiError> {
+fn comparison_requests(
+    network: Network,
+    addr: &str,
+    params: CompareParams,
+) -> Result<(Request, Request), ApiError> {
     let from = Request::parse(
+        network,
         addr,
         Params {
             height: params.from_height,
@@ -394,6 +402,7 @@ fn comparison_requests(addr: &str, params: CompareParams) -> Result<(Request, Re
         false,
     )?;
     let to = Request::parse(
+        network,
         addr,
         Params {
             height: params.to_height,
@@ -439,15 +448,18 @@ fn compare_balances(
         Ok(())
     };
     // Genesis recognition decodes three retained rows. Admit them before that read too.
-    for (id, _) in xp_store::read::MAINNET_GENESIS {
+    for (id, _) in xp_store::read::genesis_records(rd.network()) {
         admit(rd.expansion_row_len(xp_store::read::ExpansionRow::Box, &hash(id)?)?)
             .map_err(|_| exhausted())?;
     }
-    if !rd.mainnet_genesis()? {
+    if !rd.genesis_recognized()? {
         return Err(problem(
             StatusCode::SERVICE_UNAVAILABLE,
             "history_unavailable",
-            "Exact history requires a full mainnet genesis-seeded store.",
+            &format!(
+                "Exact history requires a full {} genesis-seeded store.",
+                rd.network().name()
+            ),
         ));
     }
     let tip = rd.indexed_height()?.unwrap_or(0);
@@ -541,7 +553,7 @@ pub async fn compare(
     params: Result<Query<CompareParams>, QueryRejection>,
 ) -> Result<Json<BalanceComparison>, ApiError> {
     let params = params.map(|Query(params)| params).map_err(|_| invalid("Use from_height, to_height and optional from_block_id/to_block_id; other fields are unsupported."))?;
-    let (from, to) = comparison_requests(&addr, params)?;
+    let (from, to) = comparison_requests(state.store.network(), &addr, params)?;
     Ok(Json(
         history_blocking(&state, move |rd| {
             compare_balances(rd, addr, from, to, CompareLimits::default())
@@ -555,7 +567,7 @@ pub async fn balance(
     Path(addr): Path<String>,
     p: Result<Query<Params>, QueryRejection>,
 ) -> Result<Json<BalanceAt>, ApiError> {
-    let request = Request::parse(&addr, query(p)?, false)?;
+    let request = Request::parse(state.store.network(), &addr, query(p)?, false)?;
     Ok(Json(
         history_blocking(&state, move |rd| {
             let mut scan = Scan::new();
@@ -643,7 +655,7 @@ pub async fn boxes(
     Path(addr): Path<String>,
     p: Result<Query<Params>, QueryRejection>,
 ) -> Result<Json<BoxesAt>, ApiError> {
-    let request = Request::parse(&addr, query(p)?, true)?;
+    let request = Request::parse(state.store.network(), &addr, query(p)?, true)?;
     Ok(Json(
         history_blocking(&state, move |rd| {
             let mut scan = Scan::new();
@@ -741,12 +753,16 @@ mod tests {
     use super::*;
 
     fn address() -> String {
-        xp_wire::tree_info(&[0, 8, 0xd3]).unwrap().address
+        xp_wire::tree_info(Network::Mainnet, &[0, 8, 0xd3])
+            .unwrap()
+            .address
     }
 
     #[test]
     fn cursor_validation_binds_route_filter_anchor_and_width() {
-        let tree = xp_wire::tree::address_tree_hash(&address()).unwrap().0;
+        let tree = xp_wire::tree::address_tree_hash(Network::Mainnet, &address())
+            .unwrap()
+            .0;
         let good = Cursor {
             version: 1,
             route: "address_boxes_at".into(),
@@ -769,6 +785,7 @@ mod tests {
             bad[field] = value;
             let cursor = URL_SAFE_NO_PAD.encode(serde_json::to_vec(&bad).unwrap());
             assert!(Request::parse(
+                Network::Mainnet,
                 &address(),
                 Params {
                     height: Some("4".into()),
@@ -781,6 +798,7 @@ mod tests {
         }
         let cursor = URL_SAFE_NO_PAD.encode(serde_json::to_vec(&raw).unwrap());
         assert!(Request::parse(
+            Network::Mainnet,
             &address(),
             Params {
                 height: Some("4".into()),
@@ -791,6 +809,7 @@ mod tests {
         )
         .is_ok());
         assert!(Request::parse(
+            Network::Mainnet,
             &address(),
             Params {
                 height: Some("5".into()),
@@ -801,6 +820,7 @@ mod tests {
         )
         .is_err());
         assert!(Request::parse(
+            Network::Mainnet,
             &address(),
             Params {
                 height: Some("4".into()),
@@ -812,6 +832,7 @@ mod tests {
         .is_err());
         for c in ["!".to_owned(), "a".repeat(1025)] {
             assert!(Request::parse(
+                Network::Mainnet,
                 &address(),
                 Params {
                     height: Some("4".into()),
@@ -861,10 +882,13 @@ mod tests {
             xp_wire::decode_genesis_boxes(include_str!("../../../../tests/fixtures/genesis.json"))
                 .unwrap();
         store.seed_genesis(&genesis).unwrap();
-        let addr = xp_wire::tree_info(&genesis[0].tree_bytes).unwrap().address;
+        let addr = xp_wire::tree_info(Network::Mainnet, &genesis[0].tree_bytes)
+            .unwrap()
+            .address;
         let rd = Reader::new(&store).unwrap();
         let run = |limits| {
             let (from, to) = comparison_requests(
+                Network::Mainnet,
                 &addr,
                 CompareParams {
                     from_height: Some("0".into()),
@@ -955,9 +979,12 @@ mod tests {
         }];
         store.apply_batch(&[block], true).unwrap();
         let rd = Reader::new(&store).unwrap();
-        let addr = xp_wire::tree_info(&genesis[0].tree_bytes).unwrap().address;
+        let addr = xp_wire::tree_info(Network::Mainnet, &genesis[0].tree_bytes)
+            .unwrap()
+            .address;
         let run = |tokens| {
             let (from, to) = comparison_requests(
+                Network::Mainnet,
                 &addr,
                 CompareParams {
                     from_height: Some("1".into()),

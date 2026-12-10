@@ -96,7 +96,7 @@ impl Store {
                 next_box += 1;
                 let tree = b.tree_hash.0;
 
-                upsert_tree(&mut ergo_trees, &tree, &b.tree_bytes, 0)?;
+                upsert_tree(&mut ergo_trees, &tree, &b.tree_bytes, 0, self.network)?;
                 // The per-box tables are written by the same helper `apply_block` uses for a
                 // block's outputs, so the two paths cannot drift apart.
                 insert_output(

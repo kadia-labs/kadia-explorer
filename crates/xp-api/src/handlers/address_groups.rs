@@ -159,7 +159,7 @@ fn read(rd: &Reader, addresses: Vec<String>) -> Result<Response, ApiError> {
     let mut token_entries = 0usize;
     for (index, address) in addresses.into_iter().enumerate() {
         budget.work(1 + address.len().div_ceil(128))?;
-        let tree = xp_wire::tree::address_tree_hash(&address);
+        let tree = xp_wire::tree::address_tree_hash(rd.network(), &address);
         budget.check()?;
         let Ok(tree) = tree else {
             all_resolved = false;

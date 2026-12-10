@@ -26,6 +26,10 @@ fn default_tip_lag_for_bulk() -> u32 {
 #[derive(Debug, Deserialize)]
 pub struct Config {
     pub data_dir: PathBuf,
+    /// Which chain this explorer indexes: `mainnet` (default) or `testnet`. Recorded in the
+    /// database at creation; a store of the other network refuses to open.
+    #[serde(default)]
+    pub network: xp_types::Network,
     #[serde(default = "default_register_index_ceiling")]
     pub register_index_ceiling: Option<u64>,
     pub bind: String,
@@ -168,6 +172,29 @@ mod tests {
         let cfg = Config::parse(&format!("register_index_ceiling = 0\n{EXAMPLE}")).unwrap();
         assert_eq!(cfg.register_index_ceiling, Some(0));
         assert!(Config::parse(&format!("register_index_ceiling = -1\n{EXAMPLE}")).is_err());
+    }
+
+    #[test]
+    fn network_defaults_to_mainnet_and_parses_testnet() {
+        // The example config and any config written before `network` existed both
+        // parse as mainnet, so a live mainnet deployment is untouched by this change.
+        let cfg = Config::parse(EXAMPLE).unwrap();
+        assert_eq!(cfg.network, xp_types::Network::Mainnet);
+        let cfg = Config::parse(&format!("network = \"mainnet\"\n{EXAMPLE}")).unwrap();
+        assert_eq!(cfg.network, xp_types::Network::Mainnet);
+        let cfg = Config::parse(&format!("network = \"testnet\"\n{EXAMPLE}")).unwrap();
+        assert_eq!(cfg.network, xp_types::Network::Testnet);
+        // Anything else is refused, naming the bad value.
+        let err = Config::parse(&format!("network = \"stagenet\"\n{EXAMPLE}")).unwrap_err();
+        assert!(
+            err.to_string().contains("stagenet"),
+            "error must name the bad value: {err}"
+        );
+        let err = Config::parse(&format!("network = \"Testnet\"\n{EXAMPLE}")).unwrap_err();
+        assert!(
+            err.to_string().contains("Testnet"),
+            "error must name the bad value: {err}"
+        );
     }
 
     #[test]

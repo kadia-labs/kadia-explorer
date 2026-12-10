@@ -234,7 +234,8 @@ pub struct PageDto<T> {
 #[derive(Serialize)]
 pub struct SupplyDto {
     pub indexed_height: Option<u32>,
-    /// Total held on the original emission tree. `null` without recognized mainnet genesis.
+    /// Total held on the original emission tree. `null` without recognized genesis for the
+    /// configured network.
     pub emission_remaining_nano: Option<String>,
     /// Deprecated alias for `outside_emission_nano`; never circulating supply.
     pub emitted_nano: Option<String>,
@@ -438,7 +439,8 @@ pub struct BoxDto {
     pub index: u16,
     pub value: String,
     pub creation_height: u32,
-    /// Hex of the serialized ergo tree, and its encoded mainnet address / template hash.
+    /// Hex of the serialized ergo tree, and its encoded address / template hash for the
+    /// configured network.
     /// Options preserve the wire shape; a missing required tree fails the response.
     pub ergo_tree: Option<String>,
     pub address: Option<String>,
@@ -824,7 +826,7 @@ pub fn token_info_dto(id: &Hash32, row: &TokenRow) -> TokenInfoDto {
 
 #[derive(Debug, Serialize)]
 pub struct TokenHolderDto {
-    /// The holder's encoded address — mainnet P2PK for a key, P2S for a contract, so a
+    /// The holder's encoded address — P2PK for a key, P2S for a contract, so a
     /// non-P2PK holder is a long base58 string rather than a `null`. `null` only when the
     /// store has no tree row at all, which its own invariants rule out; the option matches
     /// the richlist's convention rather than describing a reachable state.

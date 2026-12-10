@@ -88,7 +88,7 @@ fn chosen(blocks: &[DecodedBlock]) -> Vec<Hash32> {
         .iter()
         .flat_map(|b| b.txs.iter().flat_map(|t| &t.outputs))
     {
-        if let Ok(info) = xp_wire::tree_info(&o.tree_bytes) {
+        if let Ok(info) = xp_wire::tree_info(xp_types::Network::Mainnet, &o.tree_bytes) {
             if info.kind == xp_wire::TreeKind::P2s {
                 by_template
                     .entry(info.template_hash)
@@ -102,7 +102,11 @@ fn chosen(blocks: &[DecodedBlock]) -> Vec<Hash32> {
         genesis.iter().any(|b| b.tree_hash.0 == emission),
         "a genesis box has the emission tree"
     );
-    let template = |tree: &[u8]| xp_wire::tree_info(tree).unwrap().template_hash;
+    let template = |tree: &[u8]| {
+        xp_wire::tree_info(xp_types::Network::Mainnet, tree)
+            .unwrap()
+            .template_hash
+    };
     assert!(
         genesis
             .iter()
@@ -199,7 +203,7 @@ fn pair() -> Pair {
     let parsed: Vec<_> = trees
         .iter()
         .map(|t| {
-            let (row, ok) = TreeRow::derive(&tree_bytes(&blocks, t));
+            let (row, ok) = TreeRow::derive(xp_types::Network::Mainnet, &tree_bytes(&blocks, t));
             assert!(ok);
             (*t, row)
         })

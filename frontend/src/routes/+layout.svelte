@@ -13,6 +13,7 @@
 	import AppearancePicker from '$lib/components/AppearancePicker.svelte';
 	import Icon, { type IconName } from '$lib/components/Icon.svelte';
 	import { onMount } from 'svelte';
+	import { IS_TESTNET } from '$lib/network';
 
 	let { children } = $props();
 
@@ -180,6 +181,9 @@
 					<span class="name">Kadia</span>
 					<span class="sub">Ergo Explorer</span>
 				</span>
+				{#if IS_TESTNET}
+					<span class="network-badge" title="This explorer indexes the Ergo testnet">Testnet</span>
+				{/if}
 			</a>
 
 			<nav class="nav" aria-label="Primary">
@@ -427,6 +431,18 @@
 		font-size: 11px;
 		font-weight: 500;
 		color: var(--ink-fg-muted);
+	}
+
+	.network-badge {
+		flex: none;
+		margin-left: auto;
+		padding: 1px 8px;
+		border: 1px solid var(--warn);
+		border-radius: 999px;
+		color: var(--warn-ink);
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 1.5;
 	}
 
 	.nav ul {

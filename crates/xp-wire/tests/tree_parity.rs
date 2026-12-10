@@ -7,6 +7,7 @@
 use ergo_lib::ergotree_ir::chain::address::{Address, AddressEncoder, NetworkPrefix};
 use ergo_lib::ergotree_ir::ergo_tree::ErgoTree;
 use ergo_lib::ergotree_ir::serialization::SigmaSerializable;
+use xp_types::Network;
 use xp_wire::tree::{address_tree_hash, blake2b256, tree_hash};
 use xp_wire::{decode_block, tree_info, TreeKind};
 
@@ -69,7 +70,7 @@ fn node_crates_reproduce_the_stored_tree_identity() {
     let trees = fixture_trees();
     let (mut p2pk, mut p2s, mut non_canonical) = (0, 0, 0);
     for (box_id, bytes) in &trees {
-        let new = tree_info(bytes).unwrap_or_else(|e| panic!("{box_id}: {e}"));
+        let new = tree_info(Network::Mainnet, bytes).unwrap_or_else(|e| panic!("{box_id}: {e}"));
         let (old_template, old_address, old_kind) =
             old_tree_info(bytes).unwrap_or_else(|e| panic!("{box_id}: old: {e}"));
         assert_eq!(new.kind, old_kind, "kind of {box_id}");
@@ -79,7 +80,7 @@ fn node_crates_reproduce_the_stored_tree_identity() {
             TreeKind::Other => unreachable!(),
         }
         // A P2S address now embeds the received bytes, so it always leads back to its tree.
-        let back = address_tree_hash(&new.address).unwrap().0;
+        let back = address_tree_hash(Network::Mainnet, &new.address).unwrap().0;
         if new.kind == TreeKind::P2s {
             assert_eq!(back, tree_hash(bytes).0, "P2S round trip of {box_id}");
         }
@@ -112,7 +113,7 @@ fn node_crates_reproduce_the_stored_tree_identity() {
 #[test]
 fn kind_matches_the_encoded_address_type() {
     for (box_id, bytes) in fixture_trees() {
-        let info = tree_info(&bytes).unwrap();
+        let info = tree_info(Network::Mainnet, &bytes).unwrap();
         let decoded =
             AddressEncoder::new(NetworkPrefix::Mainnet).parse_address_from_str(&info.address);
         let p2pk = matches!(decoded, Ok(Address::P2Pk(_)));
@@ -126,9 +127,15 @@ fn a_tree_at_the_nesting_cap_parses() {
     let mut bytes = vec![0x00];
     bytes.extend(std::iter::repeat_n(0xB1u8, 109));
     bytes.push(0xA3);
-    assert_eq!(tree_info(&bytes).unwrap().kind, TreeKind::P2s);
+    assert_eq!(
+        tree_info(Network::Mainnet, &bytes).unwrap().kind,
+        TreeKind::P2s
+    );
     bytes.insert(1, 0xB1);
-    assert!(tree_info(&bytes).is_err(), "110 levels exceed the cap");
+    assert!(
+        tree_info(Network::Mainnet, &bytes).is_err(),
+        "110 levels exceed the cap"
+    );
 }
 
 #[test]
@@ -140,12 +147,21 @@ fn address_decoding_refuses_what_it_cannot_index() {
         mainnet.parse_address_from_str(&p2sh),
         Ok(Address::P2SH(_))
     ));
-    assert!(address_tree_hash(&p2sh).is_err());
-    // Testnet is not the indexed network.
+    assert!(address_tree_hash(Network::Mainnet, &p2sh).is_err());
+    // Each network's decoder accepts only its own addresses: the other network's prefix
+    // byte fails the check, so a mainnet store can never index a testnet address.
     let testnet = AddressEncoder::new(NetworkPrefix::Testnet)
         .address_to_str(&Address::P2S(vec![0x00, 0x08, 0xd3]));
-    assert!(address_tree_hash(&testnet).is_err());
-    assert!(address_tree_hash("not an address").is_err());
+    assert!(address_tree_hash(Network::Mainnet, &testnet).is_err());
+    let mainnet = AddressEncoder::new(NetworkPrefix::Mainnet)
+        .address_to_str(&Address::P2S(vec![0x00, 0x08, 0xd3]));
+    assert!(address_tree_hash(Network::Testnet, &mainnet).is_err());
+    // And the testnet encoder round-trips under the testnet network.
+    assert_eq!(
+        address_tree_hash(Network::Testnet, &testnet).unwrap().0,
+        xp_wire::tree_hash(&[0x00, 0x08, 0xd3]).0
+    );
+    assert!(address_tree_hash(Network::Mainnet, "not an address").is_err());
 }
 
 /// An ErgoTree v3 output (header 0x1b) included at height 1926708, as the node returned it
@@ -167,11 +183,13 @@ fn an_ergotree_v3_parses_and_gets_the_nodes_address() {
     let bytes = hex::decode(json["ergoTree"].as_str().unwrap()).unwrap();
     assert_eq!(bytes[0] & 0x07, 3, "header version");
     assert!(old_tree_info(&bytes).is_err(), "ergo-lib cannot read it");
-    let info = tree_info(&bytes).unwrap();
+    let info = tree_info(Network::Mainnet, &bytes).unwrap();
     assert_eq!(info.kind, TreeKind::P2s);
     assert_eq!(info.address, json["address"].as_str().unwrap());
     assert_eq!(
-        address_tree_hash(&info.address).unwrap().0,
+        address_tree_hash(Network::Mainnet, &info.address)
+            .unwrap()
+            .0,
         tree_hash(&bytes).0
     );
 }

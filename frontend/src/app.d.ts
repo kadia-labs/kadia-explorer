@@ -8,6 +8,14 @@ declare global {
 		// interface PageState {}
 		// interface Platform {}
 	}
+
+	interface ImportMetaEnv {
+		/**
+		 * `testnet` when this build is for the Ergo testnet explorer; unset or any other
+		 * value means mainnet. Set at build time: `PUBLIC_NETWORK=testnet npm run build`.
+		 */
+		readonly PUBLIC_NETWORK?: string;
+	}
 }
 
 export {};

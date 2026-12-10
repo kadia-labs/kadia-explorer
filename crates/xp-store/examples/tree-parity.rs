@@ -125,7 +125,7 @@ fn side(row: &TreeRow) -> serde_json::Value {
 /// Compares one stored row with the row this build derives from the same tree bytes.
 fn check(key: [u8; 32], value: &[u8], tally: &mut Tally) -> std::result::Result<(), String> {
     let stored = TreeRow::decode(value).map_err(|e| format!("{}: {e}", hex::encode(key)))?;
-    let (derived, parsed) = TreeRow::derive(&stored.tree_bytes);
+    let (derived, parsed) = TreeRow::derive(xp_types::Network::Mainnet, &stored.tree_bytes);
     tally.rows += 1;
     if !parsed {
         tally.unparsed += 1;
@@ -504,14 +504,15 @@ mod tests {
         let path = dir.path().join("store.redb");
         fixture_store(&path);
         let unparseable = vec![0x00];
-        assert!(!TreeRow::derive(&unparseable).1);
+        assert!(!TreeRow::derive(xp_types::Network::Mainnet, &unparseable).1);
         let stored_parse = TreeRow {
             address: "9fAlice".into(),
             tree_bytes: unparseable.clone(),
             template_hash: [5; 32],
             kind: xp_wire::TreeKind::P2s as u8,
         };
-        let (any_tree, _) = TreeRow::derive(&hex::decode(P2PK).unwrap());
+        let (any_tree, _) =
+            TreeRow::derive(xp_types::Network::Mainnet, &hex::decode(P2PK).unwrap());
         put_rows(
             &path,
             &[

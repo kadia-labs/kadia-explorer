@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::{Mutex as AsyncMutex, Semaphore};
 use xp_source::{BlockSource, SourceError};
-use xp_types::{hex32, Hash32};
+use xp_types::{hex32, Hash32, Network};
 
 pub(crate) const RETENTION_SECONDS: u64 = 3600;
 const MAX_ENTRIES: usize = 1024;
@@ -90,8 +90,8 @@ pub(crate) struct PendingOutput {
     pub id: Option<String>,
     pub value: String,
     pub ergo_tree: Option<String>,
-    /// Derived with the ingestion pipeline's Mainnet encoder. None is unavailable,
-    /// not an empty address or a claim about ownership of this output.
+    /// Derived with the ingestion pipeline's encoder for the configured network. None is
+    /// unavailable, not an empty address or a claim about ownership of this output.
     pub address: Option<String>,
     pub tokens: Vec<PendingToken>,
     /// Missing node assets are unknown, never an invented empty balance.
@@ -178,11 +178,14 @@ impl Observations {
 
     /// The caller holds one entry lock: concurrent requests for the same ID coalesce.
     /// Cancellation drops the lock/permit and leaves the previous observation intact.
+    /// `network` decides the address prefix the pending outputs' scripts are encoded
+    /// with, so the explorer never shows a mainnet address for a testnet transaction.
     pub async fn observe(
         &self,
         id: Hash32,
         entry: &mut Entry,
         source: Option<&Arc<dyn BlockSource>>,
+        network: Network,
     ) {
         if entry.next_check.is_some_and(|at| at > Instant::now()) {
             return;
@@ -202,7 +205,7 @@ impl Observations {
                             // Keep admission held if request cancellation outlives the parser.
                             tokio::task::spawn_blocking(move || {
                                 let _permit = permit;
-                                parse_pending(&raw, &id)
+                                parse_pending(&raw, &id, network)
                                     .map(Some)
                                     .map_err(|_| "unavailable")
                             })
@@ -280,7 +283,7 @@ struct NodeTransaction {
     size: Option<u32>,
 }
 
-fn parse_pending(raw: &str, requested: &Hash32) -> Result<PendingRecord, ()> {
+fn parse_pending(raw: &str, requested: &Hash32, network: Network) -> Result<PendingRecord, ()> {
     if raw.len() > MAX_BODY {
         return Err(());
     }
@@ -370,10 +373,10 @@ fn parse_pending(raw: &str, requested: &Hash32) -> Result<PendingRecord, ()> {
         let address = (output.tree.len() <= MAX_ADDRESS_SCRIPT_BYTES * 2)
             .then(|| {
                 let bytes = hex::decode(&output.tree).ok()?;
-                let tree = xp_wire::tree_info(&bytes).ok()?;
+                let tree = xp_wire::tree_info(network, &bytes).ok()?;
                 // A decoder may accept a valid prefix or normalize a script. Only link
                 // an address when its canonical script is exactly this output's script.
-                (xp_wire::tree::address_tree_hash(&tree.address).ok()?
+                (xp_wire::tree::address_tree_hash(network, &tree.address).ok()?
                     == xp_wire::tree_hash(&bytes))
                 .then_some(tree.address)
             })
@@ -460,7 +463,7 @@ mod tests {
     #[test]
     fn pending_details_keep_exact_evidence_without_resolving_input_balances() {
         let tx = detail_fixture();
-        let parsed = parse_pending(&tx.to_string(), &[1; 32]).unwrap();
+        let parsed = parse_pending(&tx.to_string(), &[1; 32], Network::Mainnet).unwrap();
         let detail = serde_json::to_value(parsed.summary.details).unwrap();
         assert_eq!(detail["inputs"], json!([hex32(&[2; 32])]));
         assert_eq!(detail["data_inputs"], json!([hex32(&[3; 32])]));
@@ -477,7 +480,7 @@ mod tests {
         let output = minimal["outputs"][0].as_object_mut().unwrap();
         output.remove("boxId");
         output.remove("assets");
-        let parsed = parse_pending(&minimal.to_string(), &[1; 32]).unwrap();
+        let parsed = parse_pending(&minimal.to_string(), &[1; 32], Network::Mainnet).unwrap();
         assert_eq!(parsed.summary.output_count, 1);
         assert!(parsed.summary.details.outputs[0].id.is_none());
         assert!(parsed.summary.details.outputs[0].token_count.is_none());
@@ -502,7 +505,10 @@ mod tests {
                 } else {
                     tx["outputs"][0]["assets"][0]["amount"] = invalid;
                 }
-                assert!(parse_pending(&tx.to_string(), &[1; 32]).is_err(), "{tx}");
+                assert!(
+                    parse_pending(&tx.to_string(), &[1; 32], Network::Mainnet).is_err(),
+                    "{tx}"
+                );
             }
         }
         for (key, value) in [
@@ -514,7 +520,7 @@ mod tests {
         ] {
             let mut tx = detail_fixture();
             tx["outputs"][0][key] = value;
-            assert!(parse_pending(&tx.to_string(), &[1; 32]).is_err());
+            assert!(parse_pending(&tx.to_string(), &[1; 32], Network::Mainnet).is_err());
         }
         for field in ["inputs", "dataInputs", "outputs"] {
             let mut tx = detail_fixture();
@@ -524,7 +530,7 @@ mod tests {
             }
             tx[field].as_array_mut().unwrap().push(duplicate);
             assert!(
-                parse_pending(&tx.to_string(), &[1; 32]).is_err(),
+                parse_pending(&tx.to_string(), &[1; 32], Network::Mainnet).is_err(),
                 "duplicate {field}"
             );
         }
@@ -535,7 +541,7 @@ mod tests {
             .as_array_mut()
             .unwrap()
             .push(duplicate);
-        assert!(parse_pending(&tx.to_string(), &[1; 32]).is_err());
+        assert!(parse_pending(&tx.to_string(), &[1; 32], Network::Mainnet).is_err());
     }
 
     #[test]
@@ -554,7 +560,7 @@ mod tests {
             .map(|n| json!({"tokenId":numbered(n),"amount":1}))
             .collect::<Vec<_>>());
         tx["outputs"][0]["ergoTree"] = json!("00".repeat(MAX_DETAIL_SCRIPT_BYTES + 1));
-        let parsed = parse_pending(&tx.to_string(), &[1; 32]).unwrap();
+        let parsed = parse_pending(&tx.to_string(), &[1; 32], Network::Mainnet).unwrap();
         assert_eq!(parsed.inputs.len(), 33);
         let detail = parsed.summary.details;
         assert_eq!(detail.inputs.len(), 32);
@@ -571,7 +577,7 @@ mod tests {
         assert!(!detail.complete);
         // Malformed fields after a projection cap are still not accepted as node evidence.
         tx["outputs"][32]["value"] = json!(-1);
-        assert!(parse_pending(&tx.to_string(), &[1; 32]).is_err());
+        assert!(parse_pending(&tx.to_string(), &[1; 32], Network::Mainnet).is_err());
     }
 
     #[test]
@@ -588,7 +594,7 @@ mod tests {
             .map(|n| json!({"tokenId":numbered(n),"amount":1}))
             .collect::<Vec<_>>());
         tx["outputs"][0]["ergoTree"] = json!("00".repeat(MAX_DETAIL_SCRIPT_BYTES));
-        let parsed = parse_pending(&tx.to_string(), &[1; 32]).unwrap();
+        let parsed = parse_pending(&tx.to_string(), &[1; 32], Network::Mainnet).unwrap();
         assert!(parsed.summary.details.complete);
         assert_eq!(
             parsed.summary.details.outputs[0]
@@ -601,7 +607,7 @@ mod tests {
         for output in tx["outputs"].as_array_mut().unwrap() {
             output["ergoTree"] = json!("00".repeat(MAX_DETAIL_SCRIPT_BYTES));
         }
-        let parsed = parse_pending(&tx.to_string(), &[1; 32]).unwrap();
+        let parsed = parse_pending(&tx.to_string(), &[1; 32], Network::Mainnet).unwrap();
         assert!(serde_json::to_vec(&parsed.summary.details).unwrap().len() <= MAX_DETAIL_BYTES);
         assert!(parsed.summary.details.outputs.len() < 32);
         assert!(parsed.summary.details.outputs_truncated);
@@ -615,10 +621,10 @@ mod tests {
             .map(|n| json!({"tokenId":numbered(n),"amount":1}))
             .collect::<Vec<_>>());
         assert!(tx.to_string().len() < MAX_BODY);
-        assert!(parse_pending(&tx.to_string(), &[1; 32]).is_err());
+        assert!(parse_pending(&tx.to_string(), &[1; 32], Network::Mainnet).is_err());
         tx = detail_fixture();
         tx["ignored"] = json!("x".repeat(MAX_BODY));
-        assert!(parse_pending(&tx.to_string(), &[1; 32]).is_err());
+        assert!(parse_pending(&tx.to_string(), &[1; 32], Network::Mainnet).is_err());
     }
 
     #[test]
@@ -628,7 +634,7 @@ mod tests {
             .map(|index| json!({"value":i64::MAX as u64,
             "ergoTree":xp_store::FEE_TREE_HEX,"index":index,"assets":[]}))
             .collect::<Vec<_>>());
-        let parsed = parse_pending(&tx.to_string(), &[1; 32]).unwrap();
+        let parsed = parse_pending(&tx.to_string(), &[1; 32], Network::Mainnet).unwrap();
         assert_eq!(parsed.summary.fee.as_deref(), Some("27670116110564327421"));
         assert_eq!(
             parsed.summary.details.outputs[0].value,
@@ -645,12 +651,17 @@ mod tests {
             let bytes = hex::decode(script).unwrap();
             let mut tx = detail_fixture();
             tx["outputs"][0]["ergoTree"] = json!(script);
-            let parsed = parse_pending(&tx.to_string(), &[1; 32]).unwrap();
+            let parsed = parse_pending(&tx.to_string(), &[1; 32], Network::Mainnet).unwrap();
             let output = &parsed.summary.details.outputs[0];
             let address = output.address.as_ref().expect("supported Mainnet script");
-            assert_eq!(address, &xp_wire::tree_info(&bytes).unwrap().address);
             assert_eq!(
-                xp_wire::tree::address_tree_hash(address).unwrap(),
+                address,
+                &xp_wire::tree_info(Network::Mainnet, &bytes)
+                    .unwrap()
+                    .address
+            );
+            assert_eq!(
+                xp_wire::tree::address_tree_hash(Network::Mainnet, address).unwrap(),
                 xp_wire::tree_hash(&bytes)
             );
             assert_eq!(output.ergo_tree.as_deref(), Some(script));
@@ -662,7 +673,7 @@ mod tests {
         ] {
             let mut tx = detail_fixture();
             tx["outputs"][0]["ergoTree"] = json!(script);
-            let parsed = parse_pending(&tx.to_string(), &[1; 32]).unwrap();
+            let parsed = parse_pending(&tx.to_string(), &[1; 32], Network::Mainnet).unwrap();
             let output = &parsed.summary.details.outputs[0];
             assert!(output.address.is_none());
             assert_eq!(output.ergo_tree.as_deref(), Some(script.as_str()));
@@ -677,15 +688,15 @@ mod tests {
         .unwrap();
         let tx = &block["blockTransactions"]["transactions"][1];
         let id = xp_types::parse_hex32(tx["id"].as_str().unwrap()).unwrap();
-        let parsed = parse_pending(&tx.to_string(), &id).unwrap();
+        let parsed = parse_pending(&tx.to_string(), &id, Network::Mainnet).unwrap();
         assert_eq!(parsed.summary.fee.as_deref(), Some("1100000"));
         assert_eq!(parsed.inputs.len(), 2);
-        assert!(parse_pending(&tx.to_string(), &[0; 32]).is_err());
+        assert!(parse_pending(&tx.to_string(), &[0; 32], Network::Mainnet).is_err());
         let mut modified = tx.clone();
         modified["outputs"][0]["ergoTree"] = serde_json::json!(xp_store::FEE_TREE_HEX);
         modified["outputs"][0]["value"] = serde_json::json!(9007199254740993u64);
         assert_eq!(
-            parse_pending(&modified.to_string(), &id)
+            parse_pending(&modified.to_string(), &id, Network::Mainnet)
                 .unwrap()
                 .summary
                 .fee
@@ -693,7 +704,7 @@ mod tests {
             Some("9007199255840993")
         );
         modified["inputs"][1] = modified["inputs"][0].clone();
-        assert!(parse_pending(&modified.to_string(), &id).is_err());
+        assert!(parse_pending(&modified.to_string(), &id, Network::Mainnet).is_err());
     }
 
     #[test]

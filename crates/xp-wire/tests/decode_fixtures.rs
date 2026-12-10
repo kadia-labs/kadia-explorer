@@ -38,7 +38,7 @@ fn p2pk_tree_gives_9_address() {
     let tree =
         hex::decode("0008cd033e299a9add2321db9220fd34d41b75ce6a2dd0564fd6032205c39b32ef59da98")
             .unwrap();
-    let info = tree_info(&tree).unwrap();
+    let info = tree_info(xp_types::Network::Mainnet, &tree).unwrap();
     assert!(matches!(info.kind, TreeKind::P2pk));
     assert!(info.address.starts_with('9'));
     assert_eq!(
