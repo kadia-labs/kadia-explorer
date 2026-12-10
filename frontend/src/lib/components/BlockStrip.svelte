@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { minerColor } from '$lib/format/minerHue';
+	import { appPath } from '$lib/base-path';
 	import { relTime } from '$lib/format/time';
 	import type { BlockDto } from '$lib/api/types';
 
@@ -21,7 +22,7 @@
      Runs of one colour are runs of one pool — the single loud element on the page. -->
 <div class="strip">
 	{#each blocks as block (block.id)}
-		<a class="tile" href={`/blocks/${block.height}`} title={`Miner ${block.miner_pk}`}>
+		<a class="tile" href={appPath(`/blocks/${block.height}`)} title={`Miner ${block.miner_pk}`}>
 			<span class="bar" style:background={minerColor(block.miner_pk)} aria-hidden="true"></span>
 			<span class="height mono">{block.height}</span>
 			<span class="meta">{block.tx_count} tx</span>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
+	import { appPath } from '$lib/base-path';
 	import { api } from '$lib/api/endpoints';
 	import type { BoxDto } from '$lib/api/types';
 	import {
@@ -57,7 +58,7 @@
 			<ul class="references" aria-label={label}>
 				{#each visible(rows, key) as row (row.id)}
 					<li class:unresolved={!row.box}>
-						<a class="box-link mono" href={`/box/${row.id}`} title={row.id}
+						<a class="box-link mono" href={appPath(`/box/${row.id}`)} title={row.id}
 							><Icon name="box" size={15} />{truncateMiddle(row.id, 9, 7)}<span class="sr-only">
 								— open box</span
 							></a
@@ -69,7 +70,7 @@
 									class="token-line"
 								>
 									<span>{formatTokenAmount(token.amount, token.decimals)}</span>
-									<a href={`/token/${token.id}`} title={token.id}
+									<a href={appPath(`/token/${token.id}`)} title={token.id}
 										><bdi>{token.name?.trim() || truncateMiddle(token.id, 6, 5)}</bdi></a
 									>{#if token.decimals === null}<small>raw units</small>{/if}
 								</p>{/each}
@@ -116,7 +117,10 @@
 		<header class="branch-head">
 			<p class="eyebrow">{producer ? '01 / Before this box' : '03 / After this box'}</p>
 			<h3>{producer ? 'Produced by' : 'Consumed by'}</h3>
-			{#if available && txId}<a class="transaction-link mono" href={`/tx/${txId}`} title={txId}
+			{#if available && txId}<a
+					class="transaction-link mono"
+					href={appPath(`/tx/${txId}`)}
+					title={txId}
 					>{truncateMiddle(txId, 10, 8)}<Icon name="arrow-right" size={15} /><span class="sr-only">
 						— open {producer ? 'producing' : 'spending'} transaction</span
 					></a
@@ -137,7 +141,7 @@
 			{:else if item.status === 'ready' && item.data}
 				{@const data = item.data}
 				<p class="inclusion">
-					Included in <a href={`/blocks/${data.tx.block_id ?? data.tx.height}`}
+					Included in <a href={appPath(`/blocks/${data.tx.block_id ?? data.tx.height}`)}
 						>block {data.tx.height.toLocaleString('en-US')}</a
 					>.
 				</p>

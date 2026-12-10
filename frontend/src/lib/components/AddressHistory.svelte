@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { status } from '$lib/status/status.svelte';
@@ -279,7 +280,7 @@
 					</h3>
 					{#if inspector.anchor.block_id}<Hash
 							value={inspector.anchor.block_id}
-							href={`/blocks/${inspector.anchor.block_id}`}
+							href={appPath(`/blocks/${inspector.anchor.block_id}`)}
 							head={12}
 						/>{:else}<p>Recognized mainnet genesis · no block ID</p>{/if}
 				</div>
@@ -332,7 +333,7 @@
 								{#each shownTokens.slice(0, tokenLimit) as token (token.token_id)}<li>
 										<Hash
 											value={token.token_id}
-											href={`/token/${token.token_id}`}
+											href={appPath(`/token/${token.token_id}`)}
 											copy={false}
 											head={10}
 										/><strong>{formatNano(token.amount)}</strong><span>raw units</span>
@@ -365,7 +366,7 @@
 								<div class="box-identity">
 									<span class="box-index">{String(index + 1).padStart(2, '0')}</span><Hash
 										value={box.box_id}
-										href={`/box/${box.box_id}`}
+										href={appPath(`/box/${box.box_id}`)}
 										copy={false}
 										head={12}
 									/>
@@ -389,7 +390,7 @@
 												{#each box.tokens as token (token.token_id)}<li>
 														<Hash
 															value={token.token_id}
-															href={`/token/${token.token_id}`}
+															href={appPath(`/token/${token.token_id}`)}
 															copy={false}
 														/><span class="mono">{formatNano(token.amount)} raw units</span>
 													</li>{/each}
@@ -496,7 +497,7 @@
 							</p>
 							{#if entry.point.at.block_id}<Hash
 									value={entry.point.at.block_id}
-									href={`/blocks/${entry.point.at.block_id}`}
+									href={appPath(`/blocks/${entry.point.at.block_id}`)}
 									head={10}
 								/>{:else}<p class="history-scope">Recognized mainnet genesis · no block ID</p>{/if}
 						</article>
@@ -539,7 +540,7 @@
 							{#each comparisonTokens.slice(0, tokenLimit) as token (token.token_id)}<li>
 									<Hash
 										value={token.token_id}
-										href={`/token/${token.token_id}`}
+										href={appPath(`/token/${token.token_id}`)}
 										copy={false}
 										head={12}
 									/>

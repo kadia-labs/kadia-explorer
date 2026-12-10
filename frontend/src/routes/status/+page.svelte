@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Panel from '$lib/components/Panel.svelte';
+	import { appPath } from '$lib/base-path';
 	import Table from '$lib/components/Table.svelte';
 	import Badge from '$lib/components/Badge.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
@@ -85,7 +86,7 @@
 	{/if}
 
 	<p class="raw">
-		<a href="/v1/status" target="_blank" rel="noopener noreferrer">View raw JSON</a>
+		<a href={appPath('/v1/status')} target="_blank" rel="noopener noreferrer">View raw JSON</a>
 	</p>
 </Panel>
 

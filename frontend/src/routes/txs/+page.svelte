@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Panel from '$lib/components/Panel.svelte';
+	import { appPath } from '$lib/base-path';
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
 	import Hash from '$lib/components/Hash.svelte';
 	import Amount from '$lib/components/Amount.svelte';
@@ -38,8 +39,8 @@
 		{/snippet}
 		{#snippet children(tx: TxSummaryDto)}
 			<tr>
-				<td><Hash value={tx.id} href={`/tx/${tx.id}`} copy={false} /></td>
-				<td class="mono"><a href={`/blocks/${tx.height}`}>{tx.height}</a></td>
+				<td><Hash value={tx.id} href={appPath(`/tx/${tx.id}`)} copy={false} /></td>
+				<td class="mono"><a href={appPath(`/blocks/${tx.height}`)}>{tx.height}</a></td>
 				<td><Age ms={tx.timestamp} /></td>
 				<td class="num mono">{tx.input_count}</td>
 				<td class="num mono">{tx.output_count}</td>

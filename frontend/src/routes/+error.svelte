@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { appPath } from '$lib/base-path';
 	import SearchBox from '$lib/components/SearchBox.svelte';
 </script>
 
@@ -8,7 +9,7 @@
 	<p class="message">{page.error?.message ?? 'Something went wrong.'}</p>
 	<p class="hint">Check the height or id, or look for something else.</p>
 	<SearchBox id="error-page-search" globalShortcut={false} />
-	<p><a href="/">Back to the home page</a></p>
+	<p><a href={appPath('/')}>Back to the home page</a></p>
 </div>
 
 <style>

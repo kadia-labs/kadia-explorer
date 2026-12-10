@@ -1,4 +1,5 @@
 import { ApiError } from '$lib/api/client';
+import { apiUrl } from '../base-path.ts';
 
 export const RENT_SCAN_LIMIT = 5000;
 export const RENT_VIEW_LIMIT = 100;
@@ -163,12 +164,15 @@ export function summarizeExposure(data: RentExposure, horizon: number): RentSumm
 }
 
 export async function fetchExposure(address: string, signal: AbortSignal): Promise<RentExposure> {
-	const response = await fetch(`/v1/addresses/${encodeURIComponent(address)}/rent?view=exposure`, {
-		signal,
-		credentials: 'omit',
-		redirect: 'error',
-		cache: 'no-store'
-	});
+	const response = await fetch(
+		apiUrl(`/addresses/${encodeURIComponent(address)}/rent?view=exposure`),
+		{
+			signal,
+			credentials: 'omit',
+			redirect: 'error',
+			cache: 'no-store'
+		}
+	);
 	if (!response.body) throw new Error('The rent exposure response was empty.');
 	const reader = response.body.getReader();
 	const chunks: Uint8Array[] = [];

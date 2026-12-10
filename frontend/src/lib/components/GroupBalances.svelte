@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { createGroupBalances, type GroupState } from '$lib/addresses/groups';
 	import { createBalanceWatch, emptyWatch, MAX_WATCH_EVENTS } from '$lib/addresses/watch';
 	import type { SavedAddress } from '$lib/addresses/saved.svelte';
@@ -144,9 +145,9 @@
 							</div>
 							<p>{event.message}</p>
 							{#if event.from || event.to}<div class="event-anchors">
-									{#if event.from}<a href={`/blocks/${event.from.block_id}`}
+									{#if event.from}<a href={appPath(`/blocks/${event.from.block_id}`)}
 											>From {event.from.height.toLocaleString('en-US')}</a
-										>{/if}{#if event.to}<a href={`/blocks/${event.to.block_id}`}
+										>{/if}{#if event.to}<a href={appPath(`/blocks/${event.to.block_id}`)}
 											>To {event.to.height.toLocaleString('en-US')}</a
 										>{/if}
 								</div>{/if}
@@ -157,7 +158,7 @@
 								</p>
 								<ul class="token-changes">
 									{#each event.change.tokens.slice(0, 20) as token (token.id)}<li>
-											<a href={`/token/${token.id}`}><code>{token.id}</code></a><strong
+											<a href={appPath(`/token/${token.id}`)}><code>{token.id}</code></a><strong
 												>{signed(token.delta)} raw units</strong
 											>
 										</li>{/each}
@@ -179,7 +180,7 @@
 		<div class="snapshot" class:stale={groupState.stale}>
 			<div class="snapshot-caption">
 				<strong>{groupState.stale ? 'Previous snapshot' : 'Loaded snapshot'}</strong>
-				{#if result.anchor}<a href={`/blocks/${result.anchor.block_id}`}
+				{#if result.anchor}<a href={appPath(`/blocks/${result.anchor.block_id}`)}
 						>Block {result.anchor.height.toLocaleString('en-US')}</a
 					>
 				{:else}<span
@@ -255,7 +256,7 @@
 							/>
 							<ul>
 								{#each tokens.slice(0, tokenLimit) as token (token.id)}<li>
-										<a href={`/token/${token.id}`} class="token-id">{token.id}</a><strong
+										<a href={appPath(`/token/${token.id}`)} class="token-id">{token.id}</a><strong
 											>{formatNano(token.amount)} <span>raw units</span></strong
 										>
 									</li>{/each}
@@ -280,7 +281,9 @@
 							<div class="identity">
 								<span class="member-index">{String(index + 1).padStart(2, '0')}</span>
 								<div>
-									<a class="member-label" href={`/address/${encodeURIComponent(member.address)}`}
+									<a
+										class="member-label"
+										href={appPath(`/address/${encodeURIComponent(member.address)}`)}
 										><bdi>{items[index]?.label || 'Saved address'}</bdi></a
 									>
 									<p class="member-address">{member.address}</p>
@@ -312,9 +315,8 @@
 									<ul>
 										{#each member.balance.tokens.slice(0, memberLimits[index] ?? 20) as token (token.id)}<li
 											>
-												<a href={`/token/${token.id}`} class="token-id">{token.id}</a><strong
-													>{formatNano(token.amount)} <span>raw units</span></strong
-												>
+												<a href={appPath(`/token/${token.id}`)} class="token-id">{token.id}</a
+												><strong>{formatNano(token.amount)} <span>raw units</span></strong>
 											</li>{/each}
 									</ul>
 									{#if member.balance.tokens.length > (memberLimits[index] ?? 20)}<button

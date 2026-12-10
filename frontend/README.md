@@ -51,6 +51,39 @@ npm run build
 
 You can preview the production build with `npm run preview`.
 
+### Testnet build
+
+The testnet explorer shares explorer.kadia.io with mainnet: it is served from the
+subpath `/testnet/` (API at `/testnet/v1`), no separate hostname. One build-time
+variable selects it:
+
+```sh
+PUBLIC_NETWORK=testnet npm run build
+```
+
+That sets the Testnet badge (`$lib/network`) and SvelteKit's `paths.base` to
+`/testnet` (`vite.config.ts`, same rule as `$lib/base-path.ts`). The client router
+strips the base itself, but the browser resolves root-relative URLs against the domain
+root — so every link, `goto`, `redirect` and API fetch in app code goes through
+`appPath()`/`apiUrl()` from `$lib/base-path`; a new root-relative URL that bypasses
+them would point at the mainnet app. Unset (or any other value) means mainnet and the
+bundle is unchanged.
+
+Two caveats when running the testnet build locally:
+
+- `vite preview` must also be started with `PUBLIC_NETWORK=testnet`
+  (`PUBLIC_NETWORK=testnet npm run preview`): the build bakes `/testnet` into the HTML
+  and the preview server has to serve files under the same base, or every asset 404s.
+- The self-hosted fonts stay at the root path (`/fonts/...`): on the production host
+  both builds sit behind the same Caddy, so the testnet pages load the identical font
+  files from the mainnet root. A preview build alone will fall back to system fonts.
+
+The testnet end-to-end suite (`npm run test:e2e:testnet`, config
+`playwright.testnet.config.ts`) builds and previews that bundle on ports 4176/18097
+and asserts the badge, the link prefixes, client-side navigation and the `/testnet/v1`
+API calls under the subpath. It is a separate command because two `npm run build`s in
+one Playwright run would race on `frontend/build`.
+
 ## Testing
 
 Two layers, both run from this directory.

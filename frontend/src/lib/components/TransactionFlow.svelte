@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { BoxDto, TxDto } from '$lib/api/types';
+	import { appPath } from '$lib/base-path';
 	import type { AddressEffect } from '$lib/tx/effects';
 	import { formatErg, formatTokenAmount } from '$lib/format/amount';
 	import { truncateMiddle } from '$lib/format/hash';
@@ -105,7 +106,8 @@
 												<span class="token-quantity"
 													>{formatTokenAmount(token.amount, token.decimals)}</span
 												>
-												<a href={`/token/${token.id}`}>{token.name?.trim() || 'Unnamed token'}</a
+												<a href={appPath(`/token/${token.id}`)}
+													>{token.name?.trim() || 'Unnamed token'}</a
 												><small title={token.id}
 													>{truncateMiddle(token.id)}{token.decimals === null
 														? ' · raw units; decimals unknown'
@@ -123,7 +125,7 @@
 														<span class="token-quantity"
 															>{formatTokenAmount(token.amount, token.decimals)}</span
 														>
-														<a href={`/token/${token.id}`}
+														<a href={appPath(`/token/${token.id}`)}
 															>{token.name?.trim() || 'Unnamed token'}</a
 														><small title={token.id}
 															>{truncateMiddle(token.id)}{token.decimals === null
@@ -147,7 +149,7 @@
 								<p class="unknown">Value and tokens unknown</p>
 								<p class="box-address">This input is outside the indexed data.</p>
 							{/if}
-							<a class="box-link" href={`/box/${item.id}`} title={item.id}
+							<a class="box-link" href={appPath(`/box/${item.id}`)} title={item.id}
 								>Box {truncateMiddle(item.id, 7, 5)} <span aria-hidden="true">↗</span></a
 							>
 						</article>
@@ -226,8 +228,9 @@
 											token.amount.toString(),
 											token.decimals
 										)}</strong
-									> <a href={`/token/${token.id}`}>{token.name?.trim() || 'Unnamed token'}</a><small
-										title={token.id}
+									>
+									<a href={appPath(`/token/${token.id}`)}>{token.name?.trim() || 'Unnamed token'}</a
+									><small title={token.id}
 										>{truncateMiddle(token.id)}{token.decimals === null
 											? ' · raw units; decimals unknown'
 											: ''}</small

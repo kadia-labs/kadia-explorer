@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Panel from '$lib/components/Panel.svelte';
+	import { appPath } from '$lib/base-path';
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
 	import Hash from '$lib/components/Hash.svelte';
 	import Amount from '$lib/components/Amount.svelte';
@@ -57,7 +58,7 @@
 				<td class="num mono">{i + 1}</td>
 				<td>
 					{#if item.address}
-						<Hash value={item.address} href={`/address/${item.address}`} copy={false} />
+						<Hash value={item.address} href={appPath(`/address/${item.address}`)} copy={false} />
 					{:else}
 						<span class="muted" title="script address unavailable">
 							<Hash value={item.tree_hash} copy={false} />

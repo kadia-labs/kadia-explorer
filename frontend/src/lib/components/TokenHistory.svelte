@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { TxSummaryDto } from '$lib/api/types';
+	import { appPath } from '$lib/base-path';
 	import { createPager, type Pager } from '$lib/pager/pager.svelte';
 	import { tokenHistory, type TokenHistoryPage } from '$lib/token/history';
 	import InfiniteList from './InfiniteList.svelte';
@@ -36,7 +37,7 @@
 	{#if metadata && !pager?.restartRequired}
 		<p class="coverage">
 			{#if metadata.anchor}
-				Snapshot at indexed block <a href={`/blocks/${metadata.anchor.height}`}
+				Snapshot at indexed block <a href={appPath(`/blocks/${metadata.anchor.height}`)}
 					>{metadata.anchor.height.toLocaleString('en-US')}</a
 				>.
 			{/if}
@@ -68,8 +69,8 @@
 			{/snippet}
 			{#snippet children(tx: TxSummaryDto)}
 				<tr>
-					<td><Hash value={tx.id} href={`/tx/${tx.id}`} copy={false} /></td>
-					<td class="mono"><a href={`/blocks/${tx.height}`}>{tx.height}</a></td>
+					<td><Hash value={tx.id} href={appPath(`/tx/${tx.id}`)} copy={false} /></td>
+					<td class="mono"><a href={appPath(`/blocks/${tx.height}`)}>{tx.height}</a></td>
 					<td><Age ms={tx.timestamp} /></td>
 					<td class="num mono">{tx.input_count}</td>
 					<td class="num mono">{tx.output_count}</td>

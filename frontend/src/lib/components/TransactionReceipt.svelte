@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import type { TxDto, TxEvidence } from '$lib/api/types';
 	import { api } from '$lib/api/endpoints';
 	import { transactionEffects, type AddressEffect } from '$lib/tx/effects';
@@ -190,7 +191,7 @@
 								<p class="amount" class:negative={token.amount < 0n}>
 									{tokenAmount(token.amount, token.decimals)}
 								</p>
-								<a class="asset-name" href={`/token/${token.id}`}
+								<a class="asset-name" href={appPath(`/token/${token.id}`)}
 									>{token.name?.trim() || 'Unnamed token'}</a
 								>
 								<p class="token-id">
@@ -282,7 +283,7 @@
 						<div class="deltas">
 							<p class:loss={address.erg < 0n}>{signedErg(address.erg)} ERG</p>
 							{#each address.tokens as token (token.id)}<p class:loss={token.amount < 0n}>
-									<a href={`/token/${token.id}`}
+									<a href={appPath(`/token/${token.id}`)}
 										>{tokenAmount(token.amount, token.decimals)}
 										{token.name?.trim() || truncateMiddle(token.id)}</a
 									>{#if token.decimals === null}<small>raw units; decimals unknown</small>{/if}
@@ -301,7 +302,7 @@
 			</p>
 			{#each effects.supplyChanges as [id, amount] (id)}<p class="supply-change">
 					{amount > 0n ? 'Minted' : 'Burned'}: {amount < 0n ? -amount : amount} raw units ·
-					<a href={`/token/${id}`}>{truncateMiddle(id)}</a>
+					<a href={appPath(`/token/${id}`)}>{truncateMiddle(id)}</a>
 				</p>{/each}
 			<p class="interpretation">
 				Grouped by locking script. Addresses do not establish ownership, automation or operator
@@ -334,7 +335,7 @@
 				<dd>
 					{#if tx.block_id}<Hash
 							value={tx.block_id}
-							href={`/blocks/${tx.height}`}
+							href={appPath(`/blocks/${tx.height}`)}
 						/>{:else}Unavailable on this server{/if}
 				</dd>
 			</div>
@@ -352,7 +353,7 @@
 				<div>
 					<dt>Input {i + 1}</dt>
 					<dd>
-						<Hash value={input.id} href={`/box/${input.id}`} copy={false} />
+						<Hash value={input.id} href={appPath(`/box/${input.id}`)} copy={false} />
 						{#if input.box}<p>
 								Age at spend: {(tx.height - input.box.creation_height).toLocaleString('en-US')} blocks
 							</p>{/if}
@@ -370,9 +371,11 @@
 			endorsement.
 		</p>
 		<div class="evidence-links">
-			<a href={`/v1/txs/${tx.id}`} target="_blank" rel="noreferrer">Transaction JSON ↗</a
-			>{#if checkedEvidence}<a href={`/v1/txs/${tx.id}/evidence`} target="_blank" rel="noreferrer"
-					>Spending evidence JSON ↗</a
+			<a href={appPath(`/v1/txs/${tx.id}`)} target="_blank" rel="noreferrer">Transaction JSON ↗</a
+			>{#if checkedEvidence}<a
+					href={appPath(`/v1/txs/${tx.id}/evidence`)}
+					target="_blank"
+					rel="noreferrer">Spending evidence JSON ↗</a
 				>{/if}
 		</div>
 	</div>

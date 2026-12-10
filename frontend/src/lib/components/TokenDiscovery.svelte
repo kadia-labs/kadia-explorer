@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { goto } from '$app/navigation';
 	import { api } from '$lib/api/endpoints';
 	import { ApiError } from '$lib/api/client';
@@ -113,7 +114,7 @@
 			return;
 		}
 		formError = null;
-		void goto(q ? `/tokens?q=${encodeURIComponent(q)}&match=${mode}` : '/tokens', {
+		void goto(appPath(q ? `/tokens?q=${encodeURIComponent(q)}&match=${mode}` : '/tokens'), {
 			noScroll: true
 		});
 	}
@@ -220,14 +221,14 @@
 					</div>
 					<div class="token-identity">
 						<div class="name-line">
-							<a href={`/token/${token.id}`}
+							<a href={appPath(`/token/${token.id}`)}
 								><bdi dir="auto">{token.name || 'Unnamed token'}</bdi></a
 							><TokenBadge kind={token.kind} />
 						</div>
 						<p class="identity-label">TOKEN ID</p>
 						<Hash value={token.id} head={12} tail={8} copyLabel={`Copy token ID ${token.id}`} />
 						<p class="mint">
-							Minted at <a href={`/blocks/${token.mint_height}`}
+							Minted at <a href={appPath(`/blocks/${token.mint_height}`)}
 								>block {token.mint_height.toLocaleString('en-US')}</a
 							>
 						</p>
@@ -334,13 +335,18 @@
 							<div class="mint-transaction">
 								<dt>Mint transaction</dt>
 								<dd>
-									<Hash value={token.mint_tx} href={`/tx/${token.mint_tx}`} head={12} tail={8} />
+									<Hash
+										value={token.mint_tx}
+										href={appPath(`/tx/${token.mint_tx}`)}
+										head={12}
+										tail={8}
+									/>
 								</dd>
 							</div>
 							<div>
 								<dt>Minted at block</dt>
 								<dd>
-									<a href={`/blocks/${token.mint_height}`}
+									<a href={appPath(`/blocks/${token.mint_height}`)}
 										>{token.mint_height.toLocaleString('en-US')}</a
 									>
 								</dd>
@@ -362,7 +368,7 @@
 								</dd>
 							</div>
 						</dl>
-						<a class="open-token" href={`/token/${token.id}`}
+						<a class="open-token" href={appPath(`/token/${token.id}`)}
 							>Open token explorer <Icon name="arrow-right" size={16} /></a
 						>
 					</article>

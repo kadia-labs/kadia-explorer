@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { page } from '$app/state';
 	import { status } from '$lib/status/status.svelte';
 	import { formatErg } from '$lib/format/amount';
@@ -166,7 +167,9 @@
 				<div class="result-links">
 					<a href={share!} aria-label="Open pinned range">Pinned link ↗</a>
 					<a
-						href={`/mining?from_height=${data.totals.from_height}&to_height=${data.totals.to_height}&end_block_id=${data.anchor.block_id}`}
+						href={appPath(
+							`/mining?from_height=${data.totals.from_height}&to_height=${data.totals.to_height}&end_block_id=${data.anchor.block_id}`
+						)}
 						aria-label="Inspect mining signals">Mining ↗</a
 					>
 				</div>

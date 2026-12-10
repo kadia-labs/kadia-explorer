@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { appPath } from '$lib/base-path';
 	import { page } from '$app/state';
 	import Panel from '$lib/components/Panel.svelte';
 	import PageHead from '$lib/components/PageHead.svelte';
@@ -267,7 +268,11 @@
 								<td class="num mono">{i + 1}</td>
 								<td>
 									{#if holder.address}
-										<Hash value={holder.address} href={`/address/${holder.address}`} copy={false} />
+										<Hash
+											value={holder.address}
+											href={appPath(`/address/${holder.address}`)}
+											copy={false}
+										/>
 									{:else}
 										<span class="muted" title="No P2PK/P2S address — showing the ergo tree hash">
 											<Hash value={holder.tree_hash} copy={false} />

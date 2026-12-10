@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { page } from '$app/state';
 	import { status } from '$lib/status/status.svelte';
 	import {
@@ -174,7 +175,7 @@
 				A versioned OpenAPI 3.1.1 document covering the 26 operations supported by the portable
 				client. Exact wire types, parameters and error behavior.
 			</p>
-			<a href="/openapi.json" download="kadia-openapi.json">Download OpenAPI ↗</a>
+			<a href={appPath('/openapi.json')} download="kadia-openapi.json">Download OpenAPI ↗</a>
 		</article>
 		<article>
 			<p class="eyebrow">02 / The client</p>
@@ -184,10 +185,11 @@
 				strict page walking. Save all four files together.
 			</p>
 			<div class="sdk-links">
-				<a href="/sdk/kadia-client.js" download>Client JS ↗</a><a href="/sdk/operations.js" download
-					>Operations JS ↗</a
-				><a href="/sdk/kadia-client.d.ts" download>Client types ↗</a><a
-					href="/sdk/api-types.d.ts"
+				<a href={appPath('/sdk/kadia-client.js')} download>Client JS ↗</a><a
+					href={appPath('/sdk/operations.js')}
+					download>Operations JS ↗</a
+				><a href={appPath('/sdk/kadia-client.d.ts')} download>Client types ↗</a><a
+					href={appPath('/sdk/api-types.d.ts')}
 					download>API types ↗</a
 				>
 			</div>
@@ -199,7 +201,7 @@
 				A runnable Node example checks status, then reads confirmed details and verifies the
 				inclusion still agrees. Keep amounts as strings or BigInt.
 			</p>
-			<a href="/sdk/inspect-transaction.mjs" download>Download example ↗</a><small
+			<a href={appPath('/sdk/inspect-transaction.mjs')} download>Download example ↗</a><small
 				>Node 22+ · place beside the client files · no package install</small
 			>
 			<a

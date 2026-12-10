@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { page } from '$app/state';
 	import { status } from '$lib/status/status.svelte';
 	import { formatErg } from '$lib/format/amount';
@@ -296,7 +297,7 @@
 				Use a retained height range or prepare the latest 720 indexed blocks. Pinned links preserve
 				the end-block identity and ask each viewer to load explicitly.
 			</p>
-			<a href="/network">Explore network activity ↗</a>
+			<a href={appPath('/network')}>Explore network activity ↗</a>
 		</section>{/if}
 </div>
 

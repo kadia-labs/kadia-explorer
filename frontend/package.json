@@ -15,6 +15,7 @@
 		"format": "prettier --write .",
 		"test": "vitest run",
 		"test:e2e": "playwright test",
+		"test:e2e:testnet": "playwright test --config playwright.testnet.config.ts",
 		"budget": "node scripts/bundle-budget.mjs",
 		"contract:generate": "node scripts/api-contract.mjs",
 		"contract:check": "node scripts/api-contract.mjs --check"

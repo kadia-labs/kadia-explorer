@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Panel from '$lib/components/Panel.svelte';
+	import { appPath } from '$lib/base-path';
 	import PageHead from '$lib/components/PageHead.svelte';
 	import Facts from '$lib/components/Facts.svelte';
 	import Fact from '$lib/components/Fact.svelte';
@@ -29,7 +30,7 @@
 	<Facts>
 		<Fact label="Height"><span class="mono">{block.height}</span></Fact>
 		<Fact label="Parent">
-			<Hash value={block.parent_id} href={`/blocks/${block.parent_id}`} copy={false} />
+			<Hash value={block.parent_id} href={appPath(`/blocks/${block.parent_id}`)} copy={false} />
 		</Fact>
 		<Fact label="Mined"><span>{absTime(block.timestamp)}, <Age ms={block.timestamp} /></span></Fact>
 		<Fact label="Difficulty"><span class="mono">{formatNano(block.difficulty)}</span></Fact>
@@ -42,11 +43,11 @@
 
 	<nav class="pager" aria-label="Adjacent blocks">
 		{#if block.height > 1}
-			<a href={`/blocks/${block.height - 1}`}>&larr; Prev</a>
+			<a href={appPath(`/blocks/${block.height - 1}`)}>&larr; Prev</a>
 		{:else}
 			<span></span>
 		{/if}
-		<a href={`/blocks/${block.height + 1}`}>Next &rarr;</a>
+		<a href={appPath(`/blocks/${block.height + 1}`)}>Next &rarr;</a>
 	</nav>
 </div>
 
@@ -74,7 +75,7 @@
 		<p class="reward-source">
 			Observed reward box: <Hash
 				value={reward.reward_box_id!}
-				href={`/box/${reward.reward_box_id}`}
+				href={appPath(`/box/${reward.reward_box_id}`)}
 			/> ·
 			<a
 				href="https://github.com/ergoplatform/eips/blob/master/eip-0027.md"

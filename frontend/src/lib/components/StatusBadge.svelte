@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { status } from '$lib/status/status.svelte';
+	import { appPath } from '$lib/base-path';
 
 	const h = $derived(status.health);
 	const title = $derived(status.error && !status.current ? 'Status unavailable' : h.detail);
@@ -7,7 +8,7 @@
 
 <!-- The one piece of state that qualifies everything else on the page: is what you are
      reading current? It links to /status, where the same numbers are set out in full. -->
-<a href="/status" class="live pill {h.tone}" {title} aria-live="polite">
+<a href={appPath('/status')} class="live pill {h.tone}" {title} aria-live="polite">
 	<span class="dot" aria-hidden="true"></span>
 	{h.live}
 </a>

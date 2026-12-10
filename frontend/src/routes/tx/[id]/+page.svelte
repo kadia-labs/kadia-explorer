@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { page } from '$app/state';
 	import { api } from '$lib/api/endpoints';
 	import { createTransactionTracker, type TrackingState } from '$lib/tx/tracker';
@@ -113,7 +114,9 @@
 			/>{/key}
 
 		<Facts>
-			<Fact label="Block"><a class="mono" href={`/blocks/${tx.height}`}>{tx.height}</a></Fact>
+			<Fact label="Block"
+				><a class="mono" href={appPath(`/blocks/${tx.height}`)}>{tx.height}</a></Fact
+			>
 			<Fact label="Mined"><span>{absTime(tx.timestamp)}, <Age ms={tx.timestamp} /></span></Fact>
 			<Fact label="Index in block"><span class="mono">{tx.index}</span></Fact>
 			<Fact label="Size"><span class="mono">{formatKb(tx.size)}</span></Fact>
@@ -126,7 +129,7 @@
 				<Fact label="Data inputs">
 					<ul class="data-inputs">
 						{#each tx.data_inputs as id, i (i)}
-							<li><Hash value={id} href={`/box/${id}`} copy={false} head={12} /></li>
+							<li><Hash value={id} href={appPath(`/box/${id}`)} copy={false} head={12} /></li>
 						{/each}
 					</ul>
 				</Fact>
@@ -142,8 +145,8 @@
 			{deposit}
 		/>{/each}{/key}
 {#if tx}<p class="investigation-link">
-		<a href={`/investigate?kind=tx&id=${tx.id}`}>Investigate this transaction ↗</a> ·
-		<a href={`/applications?kind=tx&id=${tx.id}`}>Inspect application activity ↗</a>
+		<a href={appPath(`/investigate?kind=tx&id=${tx.id}`)}>Investigate this transaction ↗</a> ·
+		<a href={appPath(`/applications?kind=tx&id=${tx.id}`)}>Inspect application activity ↗</a>
 	</p>{/if}
 
 <!-- Inputs on the left, outputs on the right, parted by a rule that the two column headings
@@ -163,7 +166,7 @@
 					{:else}
 						<article class="box unknown">
 							<span>Spends a box created before the indexed range</span>
-							<Hash value={input.id} href={`/box/${input.id}`} copy={false} head={10} />
+							<Hash value={input.id} href={appPath(`/box/${input.id}`)} copy={false} head={10} />
 						</article>
 					{/if}
 				{/each}

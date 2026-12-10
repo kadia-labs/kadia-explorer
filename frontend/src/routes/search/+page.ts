@@ -1,4 +1,5 @@
 import { error, isRedirect, redirect } from '@sveltejs/kit';
+import { appPath } from '$lib/base-path';
 import { api } from '$lib/api/endpoints';
 import { ApiError } from '$lib/api/client';
 import { classify, routeFor } from '$lib/search/classify';
@@ -13,17 +14,17 @@ function destinationFor(
 ): string {
 	switch (kind) {
 		case 'block':
-			return `/blocks/${id}`;
+			return appPath(`/blocks/${id}`);
 		case 'tx':
-			return `/tx/${id}`;
+			return appPath(`/tx/${id}`);
 		case 'box':
-			return `/box/${id}`;
+			return appPath(`/box/${id}`);
 		case 'address':
-			return `/address/${id}`;
+			return appPath(`/address/${id}`);
 		case 'token':
-			return `/token/${id}`;
+			return appPath(`/token/${id}`);
 		case 'template':
-			return `/template/${id}`;
+			return appPath(`/template/${id}`);
 	}
 }
 
@@ -43,7 +44,9 @@ export const load: PageLoad = async ({ url, fetch }) => {
 
 	const classified = classify(trimmed);
 	const direct = routeFor(classified);
-	if (direct) throw redirect(302, direct);
+	// routeFor returns an app route ('/blocks/123'); the browser resolves a redirect's
+	// location against the domain root, so it must carry the base path like every link.
+	if (direct) throw redirect(302, appPath(direct));
 
 	if (classified.kind !== 'hex32' && classified.kind !== 'address') {
 		return { q, reason: 'empty' as NotFoundReason, registers, tokenQuery, match };
@@ -88,7 +91,7 @@ export const load: PageLoad = async ({ url, fetch }) => {
 					} catch {
 						/* Search still offers an explicit tracking link during an outage. */
 					}
-					if (pending) throw redirect(302, `/tx/${classified.value}`);
+					if (pending) throw redirect(302, appPath(`/tx/${classified.value}`));
 					return { q, reason: 'not-found' as NotFoundReason, registers, trackId: classified.value };
 				}
 				return { q, reason: 'not-found' as NotFoundReason, registers };

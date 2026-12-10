@@ -1,3 +1,5 @@
+import { apiUrl } from '../base-path.ts';
+
 export const MAX_BLOCKS = 20_160;
 export const MAX_TOP = 50;
 const ID = /^[a-f0-9]{64}$/;
@@ -241,7 +243,7 @@ export function miningQuery(requested: MiningRange): string {
 	).toString();
 }
 export async function fetchOverview(requested: MiningRange, signal: AbortSignal): Promise<unknown> {
-	const response = await fetch('/v1/mining?' + miningQuery(requested), {
+	const response = await fetch(apiUrl('/mining?' + miningQuery(requested)), {
 		signal,
 		credentials: 'omit',
 		redirect: 'error'

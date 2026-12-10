@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
+	import { appPath } from '$lib/base-path';
 	import Sparkline from '$lib/components/Sparkline.svelte';
 	import Table from '$lib/components/Table.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
@@ -96,31 +97,31 @@
 
 	const tools = [
 		{
-			href: '/blocks',
+			href: appPath('/blocks'),
 			icon: 'blocks' as const,
 			title: 'Browse blocks',
 			sub: 'Every header, miner and reward'
 		},
 		{
-			href: '/txs',
+			href: appPath('/txs'),
 			icon: 'txs' as const,
 			title: 'Follow transactions',
 			sub: 'Inputs, outputs and the boxes between'
 		},
 		{
-			href: '/rent',
+			href: appPath('/rent'),
 			icon: 'rent-coin' as const,
 			title: 'Analyse storage rent',
 			sub: 'What is claimable, and what matures next'
 		},
 		{
-			href: '/richlist',
+			href: appPath('/richlist'),
 			icon: 'richlist' as const,
 			title: 'Trace an address',
 			sub: 'Start from the largest holders'
 		},
 		{
-			href: '/search',
+			href: appPath('/search'),
 			icon: 'search' as const,
 			title: 'Search the chain',
 			sub: 'A height, an id or an address'
@@ -142,7 +143,9 @@
 			<h1>Ergo mainnet</h1>
 			<p class="network-tip">
 				{#if latest}<span>Snapshot height</span>
-					<a href={`/blocks/${latest.height}`} aria-label={`Snapshot block ${latest.height}`}
+					<a
+						href={appPath(`/blocks/${latest.height}`)}
+						aria-label={`Snapshot block ${latest.height}`}
 						>{latest.height.toLocaleString('en-US')}</a
 					><span>{latestAge}</span>
 				{:else}<span>Snapshot height unavailable</span>{/if}
@@ -152,7 +155,7 @@
 					>Indexer: {h.label}{#if status && status.lag_blocks > 0}
 						· {status.lag_blocks.toLocaleString('en-US')} behind{/if}</span
 				>
-				<a href="/mempool">Mempool <span aria-hidden="true">↗</span></a>
+				<a href={appPath('/mempool')}>Mempool <span aria-hidden="true">↗</span></a>
 			</div>
 		</header>
 		<dl class="network-metrics">
@@ -221,7 +224,8 @@
 		<section class="panel card recent-blocks">
 			<div class="card-head">
 				<h2 class="card-title">Recent blocks</h2>
-				<a class="more" href="/blocks">View all<Icon name="chevron-right" size={14} /></a>
+				<a class="more" href={appPath('/blocks')}>View all<Icon name="chevron-right" size={14} /></a
+				>
 			</div>
 			{#if data.blocks.error}
 				<div class="pad"><ErrorState error={data.blocks.error} /></div>
@@ -242,7 +246,8 @@
 					{/snippet}
 					{#each recentBlocks as block (block.id)}
 						<tr>
-							<td><a class="height" href={`/blocks/${block.height}`}>{block.height}</a></td>
+							<td><a class="height" href={appPath(`/blocks/${block.height}`)}>{block.height}</a></td
+							>
 							<td class="muted"><Age ms={block.timestamp} /></td>
 							<td class="num mono">{block.tx_count}</td>
 							<td class="num block-secondary"><Amount nano={block.fees} maxFrac={3} /></td>
@@ -254,7 +259,7 @@
 					<span class="desktop-count">Latest {recentBlocks.length}</span><span class="mobile-count"
 						>Latest {Math.min(4, recentBlocks.length)}</span
 					>
-					indexed blocks · <a href="/blocks">Browse history</a>
+					indexed blocks · <a href={appPath('/blocks')}>Browse history</a>
 				</p>
 			{/if}
 		</section>
@@ -276,7 +281,7 @@
 				<ul class="txlist">
 					{#each shownTxs as tx (tx.id)}
 						<li>
-							<a href={`/tx/${tx.id}`}>
+							<a href={appPath(`/tx/${tx.id}`)}>
 								<span class="kind"><Icon name="txs" size={18} /></span>
 								<span class="tx-main">
 									<span class="tx-kind">{tx.input_count} in · {tx.output_count} out</span>
@@ -315,7 +320,7 @@
 		<section class="panel card">
 			<div class="card-head">
 				<h2 class="card-title">Rent maturing soon</h2>
-				<a class="more" href="/rent">All rent<Icon name="chevron-right" size={14} /></a>
+				<a class="more" href={appPath('/rent')}>All rent<Icon name="chevron-right" size={14} /></a>
 			</div>
 			{#if data.rent.error}
 				<div class="pad"><ErrorState error={data.rent.error} /></div>
@@ -349,7 +354,7 @@
 							<!-- The value is the row's link to the box it belongs to: without it a rent row
 						     names an amount and nothing that carries it. -->
 							<td class="num">
-								<a href={`/box/${item.box.id}`} title={item.box.id}>
+								<a href={appPath(`/box/${item.box.id}`)} title={item.box.id}>
 									<Amount nano={item.box.value} maxFrac={3} />
 								</a>
 							</td>
@@ -363,7 +368,7 @@
 								{#if item.box.address}
 									<Hash
 										value={item.box.address}
-										href={`/address/${item.box.address}`}
+										href={appPath(`/address/${item.box.address}`)}
 										copy={false}
 									/>
 								{:else}
@@ -379,7 +384,9 @@
 		<section class="panel card">
 			<div class="card-head">
 				<h2 class="card-title">Top tokens</h2>
-				<a class="more" href="/tokens">All tokens<Icon name="chevron-right" size={14} /></a>
+				<a class="more" href={appPath('/tokens')}
+					>All tokens<Icon name="chevron-right" size={14} /></a
+				>
 			</div>
 			{#if data.tokens.error}
 				<div class="pad"><ErrorState error={data.tokens.error} /></div>
@@ -395,13 +402,17 @@
 						<li>
 							<span class="rank">{i + 1}</span>
 							{#if token.name.trim()}
-								<a class="token-name" href={`/token/${token.id}`} title={token.name.trim()}>
+								<a
+									class="token-name"
+									href={appPath(`/token/${token.id}`)}
+									title={token.name.trim()}
+								>
 									{token.name.trim()}
 								</a>
 							{:else}
 								<!-- No minted name: the id stands in, in the mono face ids always take, and
 							     short enough that the cell never ellipsises an already-elided hash. -->
-								<a class="mono token-id" href={`/token/${token.id}`} title={token.id}>
+								<a class="mono token-id" href={appPath(`/token/${token.id}`)} title={token.id}>
 									{truncateMiddle(token.id, 4, 4)}
 								</a>
 							{/if}
@@ -418,7 +429,9 @@
 		<section class="panel card">
 			<div class="card-head">
 				<h2 class="card-title">Largest holders</h2>
-				<a class="more" href="/richlist">Rich list<Icon name="chevron-right" size={14} /></a>
+				<a class="more" href={appPath('/richlist')}
+					>Rich list<Icon name="chevron-right" size={14} /></a
+				>
 			</div>
 			{#if data.richlist.error}
 				<div class="pad"><ErrorState error={data.richlist.error} /></div>
@@ -430,7 +443,7 @@
 						<li>
 							<span class="rank">{i + 1}</span>
 							{#if item.address}
-								<a class="mono holder-id" href={`/address/${item.address}`}>
+								<a class="mono holder-id" href={appPath(`/address/${item.address}`)}>
 									{truncateMiddle(item.address)}
 								</a>
 							{:else}

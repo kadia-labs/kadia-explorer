@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { appPath } from '$lib/base-path';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import Icon from '$lib/components/Icon.svelte';
@@ -115,7 +116,7 @@
 			<h2>{problemTitle}</h2>
 			<p>{view.error.message}</p>
 			<p>No successful node observation is available. Refresh to check again.</p>
-			<a href="/status">Open explorer status <span aria-hidden="true">↗</span></a>
+			<a href={appPath('/status')}>Open explorer status <span aria-hidden="true">↗</span></a>
 		</section>
 	{:else if view.snapshot}
 		{@const snapshot = view.snapshot}

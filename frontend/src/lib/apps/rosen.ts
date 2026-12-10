@@ -1,4 +1,5 @@
 import type { BoxDto, PageDto, TxDto } from '$lib/api/types';
+import { apiUrl } from '../base-path.ts';
 import { ROSEN_FRAUD, ROSEN_LOCK, ROSEN_PERMIT, ROSEN_RWT, ROSEN_TRIGGER } from './rosen-contracts';
 
 const ID = /^[a-f0-9]{64}$/;
@@ -418,7 +419,7 @@ export function createRosenWorkflow(options: {
 
 /** Same-origin, explicit, nonstreaming API observations; cap bytes before JSON parsing. */
 async function read<T>(path: string, signal: AbortSignal): Promise<T> {
-	const response = await fetch('/v1' + path, { signal, credentials: 'omit', redirect: 'error' });
+	const response = await fetch(apiUrl(path), { signal, credentials: 'omit', redirect: 'error' });
 	if (!response.ok)
 		throw new Error(
 			`Indexed evidence unavailable (HTTP ${response.status}). No bridge outcome inferred.`
