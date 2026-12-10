@@ -1,4 +1,5 @@
 import { apiGet, ApiError } from '$lib/api/client';
+import { NETWORK_WORD } from '$lib/network';
 
 export interface HistoryAnchor {
 	height: number;
@@ -76,8 +77,7 @@ export function historyIssue(error: unknown): HistoryIssue {
 				'This historical anchor changed or is no longer indexed. The old results were cleared. Start again at the current canonical block for this height.'
 		};
 	const descriptions: Record<string, string> = {
-		history_unavailable:
-			'Exact history is unavailable on this server. It requires a complete mainnet index including genesis; a partial index cannot establish these balances.',
+		history_unavailable: `Exact history is unavailable on this server. It requires a complete ${NETWORK_WORD} index including genesis; a partial index cannot establish these balances.`,
 		height_not_indexed:
 			'This height is above the server’s indexed tip. Choose an earlier height or try again after the index catches up.',
 		history_scan_limit:

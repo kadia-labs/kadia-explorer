@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { appPath } from '$lib/base-path';
+	import { NETWORK_WORD } from '$lib/network';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { status } from '$lib/status/status.svelte';
@@ -282,7 +283,7 @@
 							value={inspector.anchor.block_id}
 							href={appPath(`/blocks/${inspector.anchor.block_id}`)}
 							head={12}
-						/>{:else}<p>Recognized mainnet genesis · no block ID</p>{/if}
+						/>{:else}<p>Recognized {NETWORK_WORD} genesis · no block ID</p>{/if}
 				</div>
 				<a class="permalink" href={anchorLink}>Pinned snapshot link ↗</a>
 			</div>
@@ -499,7 +500,9 @@
 									value={entry.point.at.block_id}
 									href={appPath(`/blocks/${entry.point.at.block_id}`)}
 									head={10}
-								/>{:else}<p class="history-scope">Recognized mainnet genesis · no block ID</p>{/if}
+								/>{:else}<p class="history-scope">
+									Recognized {NETWORK_WORD} genesis · no block ID
+								</p>{/if}
 						</article>
 					{/each}
 					<article class="comparison-delta" aria-label="Exact balance difference">

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
 	import { appPath } from '$lib/base-path';
+	import { NETWORK_LABEL } from '$lib/network';
 	import Sparkline from '$lib/components/Sparkline.svelte';
 	import Table from '$lib/components/Table.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
@@ -140,7 +141,7 @@
 <div class="home-dashboard">
 	<section class="network-overview" aria-label="Network summary">
 		<header class="network-heading">
-			<h1>Ergo mainnet</h1>
+			<h1>{NETWORK_LABEL}</h1>
 			<p class="network-tip">
 				{#if latest}<span>Snapshot height</span>
 					<a

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { appPath } from '$lib/base-path';
+	import { NETWORK_WORD } from '$lib/network';
 	import { goto } from '$app/navigation';
 	import Panel from '$lib/components/Panel.svelte';
 	import TokenDiscovery from '$lib/components/TokenDiscovery.svelte';
@@ -24,8 +25,7 @@
 	const hints = {
 		empty: 'Enter a block height, an id or an address.',
 		'unknown-format': 'Enter a block height, an id or an address.',
-		'not-found':
-			'64-hex ids can be block, transaction or box ids. Check the full mainnet address and the indexed range.'
+		'not-found': `64-hex ids can be block, transaction or box ids. Check the full ${NETWORK_WORD} address and the indexed range.`
 	} as const;
 
 	const hint = $derived(hints[data.reason]);

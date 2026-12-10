@@ -19,7 +19,10 @@ test('every same-origin link on the home page carries the /testnet prefix', asyn
 	// The anchors only exist once SvelteKit has hydrated the shell; wait for one so the
 	// evaluation below cannot race the render.
 	await expect(page.locator('a[href]').first()).toBeVisible();
-	const hrefs = await page.$$eval('a[href]', (anchors) =>
+	// The switcher is the one same-origin link that must leave this build's base
+	// (it points at the mainnet explorer on the domain root), so it is excluded
+	// here; its href is asserted in the switcher test below.
+	const hrefs = await page.$$eval('a[href]:not(a.net-switch)', (anchors) =>
 		anchors.map((a) => a.getAttribute('href')).filter((h): h is string => !!h && h.startsWith('/'))
 	);
 	// The home page is full of links; an empty set would make the loop below vacuous.
@@ -48,4 +51,18 @@ test('API calls go to /testnet/v1 and their data renders', async ({ page }) => {
 	expect(apiPaths).toContain('/testnet/v1/status');
 	// Nothing may hit the un-prefixed path: on the shared origin that is the mainnet API.
 	expect(apiPaths).not.toContain('/v1/status');
+});
+
+test('testnet build offers the switch back to mainnet', async ({ page }) => {
+	await page.goto('/testnet/');
+	// The switcher leaves this build's base for the domain root — an href that went
+	// through appPath() would point back inside /testnet and never reach mainnet.
+	const switches = page.locator('a.net-switch');
+	await expect(switches.first()).toBeVisible();
+	const hrefs = await switches.evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+	expect(hrefs.length).toBeGreaterThan(0);
+	for (const href of hrefs) {
+		expect(href).toBe('/');
+	}
+	await expect(switches.first()).toHaveText('Ergo mainnet');
 });
