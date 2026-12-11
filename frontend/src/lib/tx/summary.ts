@@ -9,8 +9,16 @@ import { transactionOrders, type SpectrumOrder } from './spectrum';
 /** A plain-language account of what a transaction verifiably did, built only from the evidence
  * the receipt uses: net balance changes per address, the conservative kind and the
  * application decoders. It states amounts and addresses. It never states intent ("paid",
- * "sent") or ownership: a change output and a payment look the same on chain. */
-export function txSummary(tx: TxDto, evidence?: TxEvidence | null): string[] {
+ * "sent") or ownership: a change output and a payment look the same on chain.
+ *
+ * `contractGloss` is the receipt sentence assembled from the concrete values of a
+ * transaction's structural script readings (signature counts, block numbers); when absent,
+ * the contract-interaction sentence falls back to a pointer to the reading below. */
+export function txSummary(
+	tx: TxDto,
+	evidence?: TxEvidence | null,
+	contractGloss?: string | null
+): string[] {
 	const effects = transactionEffects(tx);
 	if (!effects.complete) {
 		return [
@@ -112,7 +120,8 @@ export function txSummary(tx: TxDto, evidence?: TxEvidence | null): string[] {
 	}
 	if (kind.label === 'Contract interaction' && !orders.length && !deposits.length) {
 		sentences.push(
-			'It spends a contract the explorer reads below — structure only, never executed.'
+			contractGloss ??
+				'It spends a contract the explorer reads below — structure only, never executed.'
 		);
 	}
 	return sentences;

@@ -1,59 +1,18 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { apiUrl, appPath } from '$lib/base-path';
+	import { appPath } from '$lib/base-path';
+	import type { TreeShape } from '$lib/tx/script-shape';
 
-	interface ConstantRow {
-		index: number;
-		type_name: string;
-		value: string;
-	}
-	interface OpcodeHit {
-		opcode: number;
-		name: string;
-		count: number;
-	}
-	interface Inference {
-		kind: string;
-		detail: string;
-		evidence: string;
-	}
-	interface ScriptShape {
-		parsed: boolean;
-		constants: ConstantRow[];
-		opcodes: OpcodeHit[];
-		registers: number[];
-		context_reads: number[];
-		inferences: Inference[];
-	}
-	interface TreeShape {
-		tree_hash: string;
-		template_hash: string | null;
-		address: string | null;
-		kind: string;
-		shape: ScriptShape;
-	}
-
-	let { id }: { id: string } = $props();
-	let trees = $state<TreeShape[]>([]);
-
-	onMount(async () => {
-		try {
-			const res = await fetch(apiUrl(`/txs/${encodeURIComponent(id)}/script-shape`));
-			if (!res.ok) return;
-			const body = (await res.json()) as { trees: TreeShape[] };
-			trees = body.trees ?? [];
-		} catch {
-			// A failed reading must never take the page down: the rest of the
-			// transaction stands on its own evidence, and an absent panel is
-			// honest where a wrong one would not be.
-		}
-	});
+	// The readings are fetched by the transaction page (it also assembles the
+	// receipt sentence from them); the panel only renders what it is given.
+	let { trees }: { trees: TreeShape[] } = $props();
 
 	// The badge word per inference kind is the kind itself; the tier word ("inferred")
 	// is what separates a guess from a fact on the page.
 	const TIER: Record<string, string> = {
 		signature: 'inferred',
 		multisig: 'inferred',
+		threshold: 'inferred',
+		p2pk: 'inferred',
 		'height-gate': 'inferred',
 		'register-data': 'inferred',
 		'context-params': 'inferred',

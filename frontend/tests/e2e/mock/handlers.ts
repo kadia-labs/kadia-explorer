@@ -1113,7 +1113,10 @@ export function handle(req: IncomingMessage, res: ServerResponse): void {
 						{
 							kind: 'signature',
 							detail: 'fixed mock reading: the panel is exercised, decoding is not',
-							evidence: 'mock fixture, not a decode of this tree'
+							evidence: 'mock fixture, not a decode of this tree',
+							// A value-carrying reading: the receipt assembles its
+							// gloss sentence from fragments like this one.
+							gloss: 'with 2 of these 3 signatures'
 						},
 						// Two rows sharing one detail string on purpose: a real
 						// transaction once carried the same token id in two
