@@ -111,7 +111,9 @@ export function txSummary(tx: TxDto, evidence?: TxEvidence | null): string[] {
 		);
 	}
 	if (kind.label === 'Contract interaction' && !orders.length && !deposits.length) {
-		sentences.push('It spends a contract the explorer cannot explain yet.');
+		sentences.push(
+			'It spends a contract the explorer reads below — structure only, never executed.'
+		);
 	}
 	return sentences;
 }
