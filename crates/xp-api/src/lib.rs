@@ -203,6 +203,10 @@ pub fn router(state: AppState, cfg: &ApiConfig) -> Router {
         .route("/v1/register-capacity", get(handlers::registers::capacity))
         .route("/v1/status", get(handlers::status::status))
         .route("/v1/txs/{id}/evidence", get(handlers::evidence::get_one))
+        .route(
+            "/v1/txs/{id}/script-shape",
+            get(handlers::script_shape::get_one),
+        )
         .route("/v1/txs/{id}/status", get(handlers::tx_status::get_one))
         .route("/v1/blocks", get(handlers::blocks::list))
         .route("/v1/blocks/{height_or_id}", get(handlers::blocks::get_one))

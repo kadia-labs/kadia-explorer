@@ -1078,6 +1078,50 @@ export function handle(req: IncomingMessage, res: ServerResponse): void {
 		return;
 	}
 
+	// Script-shape readings. The mock has no ErgoTree parser (decoding is unit-
+	// tested in Rust, crates/xp-wire/src/shape.rs), so it answers every known
+	// transaction with one fixed, clearly synthetic reading: enough structure for
+	// the panel's markup (inference, census, constants) to be exercised end to
+	// end, and nothing pretending to be a real decode of the fixture's tree.
+	const shapePath = /^\/v1\/txs\/([^/]+)\/script-shape$/.exec(path);
+	if (shapePath) {
+		const id = decodeURIComponent(shapePath[1]).toLowerCase();
+		const tx = appTransactions.get(id) ?? d.txById.get(id);
+		if (!tx) return notFound(res);
+		const boxes = [
+			...(tx.inputs ?? []).map((input: { box?: unknown }) => input.box),
+			...(tx.outputs ?? [])
+		].filter((box): box is Record<string, unknown> => !!box && typeof box === 'object');
+		const seen = new Set<string>();
+		const trees = [];
+		for (const box of boxes) {
+			const treeHash = typeof box.tree_hash === 'string' ? box.tree_hash : '';
+			if (!treeHash || seen.has(treeHash)) continue;
+			seen.add(treeHash);
+			trees.push({
+				tree_hash: treeHash,
+				template_hash: typeof box.template_hash === 'string' ? box.template_hash : null,
+				address: typeof box.address === 'string' ? box.address : null,
+				kind: typeof box.kind === 'string' ? box.kind : 'box',
+				shape: {
+					parsed: true,
+					constants: [{ index: 0, type_name: 'int', value: '691234' }],
+					opcodes: [{ opcode: 163, name: 'Height', count: 1 }],
+					registers: [],
+					context_reads: [],
+					inferences: [
+						{
+							kind: 'signature',
+							detail: 'fixed mock reading: the panel is exercised, decoding is not',
+							evidence: 'mock fixture, not a decode of this tree'
+						}
+					]
+				}
+			});
+		}
+		return sendJson(res, 200, { trees });
+	}
+
 	const oneTx = /^\/v1\/txs\/([^/]+)$/.exec(path);
 	if (oneTx) {
 		const id = decodeURIComponent(oneTx[1]).toLowerCase();
