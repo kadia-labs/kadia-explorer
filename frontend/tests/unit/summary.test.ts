@@ -209,12 +209,12 @@ describe('txSummary', () => {
 		);
 	});
 
-	it('flags a contract it cannot explain', () => {
+	it('points to the structural reading of the contract it spends', () => {
 		const script = box({ address: POOL, tree_hash: 'tree-pool', ergo_tree: '1999' });
 		const t = tx({ inputs: spend(script), outputs: [bob()] });
 		expect(txSummary(t)).toEqual([
 			'1 ERG moved from PoolSc…pppp to 9hBobb…bbbb.',
-			'It spends a contract the explorer cannot explain yet.'
+			'It spends a contract the explorer reads below — structure only, never executed.'
 		]);
 	});
 
