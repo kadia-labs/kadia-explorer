@@ -109,7 +109,7 @@ export function txKind(tx: TxDto, evidence?: TxEvidence | null): TxKindInfo {
 		return {
 			kind: 'unknown',
 			label: 'Contract interaction',
-			why: 'A script input needs a supported contract decoder to explain its purpose.'
+			why: "A script input's contract is read structurally in the Script shape panel below — never executed."
 		};
 	}
 	if (

@@ -140,10 +140,15 @@ pub fn script_shape(tree: &ErgoTree, tx_token_ids: &BTreeSet<String>) -> ScriptS
     let mut provdlog = 0usize;
     let mut parsed = true;
     let mut token_references: Vec<(u32, String)> = Vec::new();
+    let mut seen_digests: BTreeSet<String> = BTreeSet::new();
 
     for (index, (_tpe, val)) in tree.constants.iter().enumerate() {
         if let Some(digest) = digest_constant(val) {
-            if tx_token_ids.contains(&digest) {
+            // One fact per digest: a tree may carry the same token id in
+            // several constants, and repeating the inference per constant
+            // would give clients two identical rows (and duplicate list
+            // keys) for one fact.
+            if tx_token_ids.contains(&digest) && seen_digests.insert(digest.clone()) {
                 token_references.push((index as u32, digest));
             }
         }
@@ -358,6 +363,47 @@ mod tests {
             shape.inferences.iter().any(|i| i.kind == "token-reference"),
             "expected a token-reference inference, got {:?}",
             shape.inferences
+        );
+    }
+
+    #[test]
+    fn the_same_digest_in_two_constants_is_one_reference_not_two() {
+        // A real transaction carried the same token id in two constants of
+        // one tree; emitting one inference per constant gave clients two
+        // identical rows and duplicate list keys, which killed the panel.
+        let digest = "11".repeat(32);
+        let tree = ErgoTree {
+            version: 0,
+            has_size: false,
+            constant_segregation: true,
+            reserved_header_bits: 0,
+            constants: vec![
+                (
+                    SigmaType::SColl(Box::new(SigmaType::SByte)),
+                    SigmaValue::Coll(CollValue::Bytes(vec![0x11; 32])),
+                ),
+                (
+                    SigmaType::SColl(Box::new(SigmaType::SByte)),
+                    SigmaValue::Coll(CollValue::Bytes(vec![0x11; 32])),
+                ),
+            ],
+            body: Expr::Const {
+                tpe: SigmaType::SBoolean,
+                val: SigmaValue::Boolean(true),
+            },
+        };
+        let mut tokens = BTreeSet::new();
+        tokens.insert(digest);
+        let shape = script_shape(&tree, &tokens);
+        let refs: Vec<&InferenceDto> = shape
+            .inferences
+            .iter()
+            .filter(|i| i.kind == "token-reference")
+            .collect();
+        assert_eq!(
+            refs.len(),
+            1,
+            "one token id is one fact, however many constants carry it"
         );
     }
 

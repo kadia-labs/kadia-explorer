@@ -88,7 +88,7 @@
 				{/if}
 				{#if tree.shape.inferences.length}
 					<ul class="inferences">
-						{#each tree.shape.inferences as inf (inf.kind + inf.detail)}
+						{#each tree.shape.inferences as inf (inf.kind + inf.evidence)}
 							<li>
 								<span class="tier {TIER[inf.kind] ?? 'inferred'}" title={inf.evidence}>
 									{TIER[inf.kind] ?? 'inferred'}
