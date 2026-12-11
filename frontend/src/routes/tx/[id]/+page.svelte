@@ -7,6 +7,7 @@
 	import TransactionTracking from '$lib/components/TransactionTracking.svelte';
 	import PendingTransactionDetails from '$lib/components/PendingTransactionDetails.svelte';
 	import TransactionReceipt from '$lib/components/TransactionReceipt.svelte';
+	import ScriptShapePanel from '$lib/components/ScriptShapePanel.svelte';
 	import ApplicationWorkflow from '$lib/components/ApplicationWorkflow.svelte';
 	import RosenWorkflow from '$lib/components/RosenWorkflow.svelte';
 	import { transactionDeposits } from '$lib/apps/rosen';
@@ -181,6 +182,7 @@
 			</div>
 		</Panel>
 	</div>
+	<ScriptShapePanel id={tx.id} />
 {/if}
 
 <style>

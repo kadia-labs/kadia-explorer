@@ -12,6 +12,7 @@ pub mod registers;
 pub mod rent;
 pub mod rewards;
 pub mod richlist;
+pub mod script_shape;
 pub mod search;
 pub mod status;
 pub mod supply;

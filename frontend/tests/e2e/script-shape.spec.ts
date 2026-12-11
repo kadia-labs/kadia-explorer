@@ -1,0 +1,26 @@
+import { expect, test } from '@playwright/test';
+
+// The panel is exercised against a transaction the mock API actually serves,
+// so the mock's script-shape route and the panel's fetch are both live in this
+// test: the id is taken from the mock's own transaction list rather than
+// intercepted, because intercepting would test the panel but not the route.
+test('the transaction page shows a script reading with its guesses labelled', async ({ page }) => {
+	const list = await page.request.get('/v1/txs?limit=1');
+	expect(list.ok()).toBeTruthy();
+	const body = (await list.json()) as { items: { id: string }[] };
+	const id = body.items[0]?.id;
+	expect(id).toBeTruthy();
+
+	await page.goto(`/tx/${id}`);
+	const panel = page.locator('section[aria-label^="Script shape"]');
+	await expect(panel).toBeVisible();
+	// The standing disclaimer: the reading is structural, never executed, and
+	// named patterns are guesses. It must be present whenever a reading is.
+	await expect(panel).toContainText('never executed');
+	await expect(panel.locator('.tier', { hasText: 'inferred' }).first()).toBeVisible();
+	// Decoded constants sit behind their own disclosure, labelled as coming from
+	// bytes rather than as guesses.
+	await expect(panel).toContainText('decoded from bytes');
+	// The opcode census renders with the node's own names.
+	await expect(panel).toContainText('Height');
+});
