@@ -8,6 +8,7 @@
 	import PendingTransactionDetails from '$lib/components/PendingTransactionDetails.svelte';
 	import TransactionReceipt from '$lib/components/TransactionReceipt.svelte';
 	import ScriptShapePanel from '$lib/components/ScriptShapePanel.svelte';
+	import { fetchScriptShapes, contractGloss, type TreeShape } from '$lib/tx/script-shape';
 	import ApplicationWorkflow from '$lib/components/ApplicationWorkflow.svelte';
 	import RosenWorkflow from '$lib/components/RosenWorkflow.svelte';
 	import { transactionDeposits } from '$lib/apps/rosen';
@@ -84,6 +85,22 @@
 	});
 	const tip = $derived(tx?.indexed_height ?? null);
 
+	// The structural readings are fetched once per transaction id and feed two
+	// places: the Script shape panel below the inputs/outputs cards, and the
+	// receipt sentence assembled from the concrete values they carry.
+	let shapeTrees = $state<TreeShape[]>([]);
+	$effect(() => {
+		const id = tx?.id;
+		if (!id) return;
+		let cancelled = false;
+		void fetchScriptShapes(id).then((trees) => {
+			if (!cancelled) shapeTrees = trees;
+		});
+		return () => {
+			cancelled = true;
+		};
+	});
+
 	const knownInputValues = $derived(tx?.inputs.flatMap((i) => (i.box ? [i.box.value] : [])) ?? []);
 	// Inputs whose box predates the indexed range have no value we can add up, so the "in"
 	// total is explicitly marked partial rather than silently under-reporting.
@@ -111,6 +128,7 @@
 				tx={receiptTx}
 				perspectiveAddress={page.url.searchParams.get('address')}
 				refreshing={tracking.checking}
+				contractGloss={contractGloss(shapeTrees)}
 				onrefresh={refresh}
 			/>{/key}
 
@@ -182,7 +200,7 @@
 			</div>
 		</Panel>
 	</div>
-	<ScriptShapePanel id={tx.id} />
+	<ScriptShapePanel trees={shapeTrees} />
 {/if}
 
 <style>

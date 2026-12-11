@@ -34,4 +34,9 @@ test('the transaction page shows a script reading with its guesses labelled', as
 			.locator('.detail')
 			.filter({ hasText: 'references token 0x00000000' })
 	).toHaveCount(2);
+	// The receipt turns the value-carrying reading into a plain sentence:
+	// concrete values, labelled as structure, never executed.
+	await expect(
+		page.getByText('Read from its structure, it allows spending with 2 of these 3 signatures')
+	).toBeVisible();
 });

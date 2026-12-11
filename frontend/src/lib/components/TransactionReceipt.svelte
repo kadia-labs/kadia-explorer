@@ -18,12 +18,16 @@
 		tx,
 		perspectiveAddress = null,
 		onrefresh,
-		refreshing = false
+		refreshing = false,
+		contractGloss = null
 	}: {
 		tx: TxDto;
 		perspectiveAddress?: string | null;
 		onrefresh: () => void;
 		refreshing?: boolean;
+		/** Receipt sentence assembled from the concrete values of this
+		 * transaction's structural script readings; null keeps the pointer. */
+		contractGloss?: string | null;
 	} = $props();
 	let chosenView = $state<string | null>(null);
 	const active = $derived(chosenView ?? 'receipt');
@@ -33,7 +37,7 @@
 	let retry = $state(0);
 	const effects = $derived(transactionEffects(tx));
 	const kind = $derived(txKind(tx, evidence));
-	const summary = $derived(txSummary(tx, evidence));
+	const summary = $derived(txSummary(tx, evidence, contractGloss));
 	const claims = $derived(rentInputs(tx, evidence));
 	const checkedEvidence = $derived(matchedEvidence(tx, evidence));
 	const addresses = $derived(

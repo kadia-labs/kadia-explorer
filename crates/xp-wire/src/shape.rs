@@ -15,6 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ergo_ser::ergo_tree::ErgoTree;
 use ergo_ser::opcode::{opcode_name, preorder, Expr, Payload};
+use ergo_ser::sigma_type::SigmaType;
 use ergo_ser::sigma_value::{CollValue, SigmaBoolean, SigmaValue};
 
 /// One decoded constant: its type as a word and its value as a human-readable
@@ -42,6 +43,12 @@ pub struct InferenceDto {
     pub kind: &'static str,
     pub detail: String,
     pub evidence: String,
+    /// A plain-language fragment for a reading that carries a concrete value
+    /// (a signature count, a block number). Clients assemble fragments into
+    /// one receipt sentence; absent for category-only readings. Still a
+    /// structural reading, never an evaluation result.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gloss: Option<String>,
 }
 
 /// The reading of one tree: facts first, then inferences.
@@ -129,6 +136,99 @@ fn digest_constant(val: &SigmaValue) -> Option<String> {
     }
 }
 
+/// An integer value, when the constant is one of the integer variants.
+/// Bounds and block numbers in trees travel as these; anything else (a
+/// register read, a collection) is not a resolvable value.
+fn int_of(val: &SigmaValue) -> Option<i64> {
+    match val {
+        SigmaValue::Byte(i) => Some(*i as i64),
+        SigmaValue::Short(i) => Some(*i as i64),
+        SigmaValue::Int(i) => Some(*i as i64),
+        SigmaValue::Long(i) => Some(*i),
+        SigmaValue::BigInt(i) => i64::try_from(i).ok(),
+        _ => None,
+    }
+}
+
+/// Resolve an expression to an integer when it is a constant or a reference to
+/// a segregated constant: enough to read threshold bounds and block numbers
+/// out of a tree without evaluating anything.
+fn resolve_int(expr: &Expr, constants: &[(SigmaType, SigmaValue)]) -> Option<i64> {
+    match expr {
+        Expr::Const { val, .. } => int_of(val),
+        Expr::Op(node) => match &node.payload {
+            Payload::ConstPlaceholder { index } => {
+                constants.get(*index as usize).and_then(|(_, v)| int_of(v))
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Count the ProveDlog checks inside an expression subtree, following constant
+/// references into the tree's constants table. Used to size the key set an
+/// AtLeast condition draws from.
+fn count_provedlog(expr: &Expr, constants: &[(SigmaType, SigmaValue)]) -> usize {
+    match expr {
+        Expr::Const { val, .. } => usize::from(matches!(
+            val,
+            SigmaValue::SigmaProp(SigmaBoolean::ProveDlog(_))
+        )),
+        Expr::Op(node) => match &node.payload {
+            Payload::Zero => 0,
+            Payload::One(inner) => count_provedlog(inner, constants),
+            Payload::Two(a, b) => count_provedlog(a, constants) + count_provedlog(b, constants),
+            Payload::Three(a, b, c) => {
+                count_provedlog(a, constants)
+                    + count_provedlog(b, constants)
+                    + count_provedlog(c, constants)
+            }
+            Payload::Four(a, b, c, d) => {
+                count_provedlog(a, constants)
+                    + count_provedlog(b, constants)
+                    + count_provedlog(c, constants)
+                    + count_provedlog(d, constants)
+            }
+            Payload::ConstPlaceholder { index } => constants
+                .get(*index as usize)
+                .map(|(_, v)| {
+                    usize::from(matches!(
+                        v,
+                        SigmaValue::SigmaProp(SigmaBoolean::ProveDlog(_))
+                    ))
+                })
+                .unwrap_or(0),
+            _ => 0,
+        },
+        _ => 0,
+    }
+}
+
+/// True for the Height context accessor (opcode 163, no arguments).
+fn is_height(expr: &Expr) -> bool {
+    matches!(
+        expr,
+        Expr::Op(node) if node.opcode == 163 && matches!(node.payload, Payload::Zero)
+    )
+}
+
+/// Insert thousands separators so a block number reads as a number, not a
+/// digit soup: 691234 -> "691,234".
+fn group_thousands(n: i64) -> String {
+    let sign = if n < 0 { "-" } else { "" };
+    let digits = n.unsigned_abs().to_string();
+    let chars: Vec<char> = digits.chars().collect();
+    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
+    for (i, c) in chars.iter().enumerate() {
+        if i > 0 && (chars.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(*c);
+    }
+    format!("{sign}{out}")
+}
+
 /// The reading of one parsed tree. `tx_token_ids` is the hex of every token id
 /// the surrounding transaction moves or creates: a constant equal to one of
 /// them is a token reference in context, which is what lets the panel say
@@ -141,6 +241,11 @@ pub fn script_shape(tree: &ErgoTree, tx_token_ids: &BTreeSet<String>) -> ScriptS
     let mut parsed = true;
     let mut token_references: Vec<(u32, String)> = Vec::new();
     let mut seen_digests: BTreeSet<String> = BTreeSet::new();
+    // Threshold conditions read as (bound, key-set size) when the bound is a
+    // constant; height comparisons read as (direction, block), direction 0 =
+    // spendable from block N onwards, 1 = spendable only until block N.
+    let mut thresholds: BTreeSet<(i64, usize)> = BTreeSet::new();
+    let mut height_readings: BTreeSet<(u8, i64)> = BTreeSet::new();
 
     for (index, (_tpe, val)) in tree.constants.iter().enumerate() {
         if let Some(digest) = digest_constant(val) {
@@ -175,9 +280,68 @@ pub fn script_shape(tree: &ErgoTree, tx_token_ids: &BTreeSet<String>) -> ScriptS
                     }
                     _ => {}
                 }
+                // Value-carrying readings, matched on the opcode dispatch
+                // byte together with the payload shape.
+                match (node.opcode, &node.payload) {
+                    // AtLeast(bound, collection): a threshold condition. The
+                    // bound reads as a concrete signature count when it is a
+                    // constant, inline or segregated; a register or function
+                    // bound stays unread and the tree keeps its census only.
+                    (152, Payload::Two(bound, coll)) => {
+                        if let Some(b) = resolve_int(bound, &tree.constants) {
+                            if b >= 1 {
+                                thresholds.insert((b, count_provedlog(coll, &tree.constants)));
+                            }
+                        }
+                    }
+                    // Comparisons with Height on one side and a constant on
+                    // the other resolve to concrete block numbers: time locks
+                    // and deadlines. Operand order decides which side is
+                    // which; both orders are normalised to an inequality on
+                    // HEIGHT.
+                    (op, Payload::Two(a, b)) if matches!(op, 143..=146) => {
+                        let height_left = is_height(a);
+                        if height_left || is_height(b) {
+                            let other = if height_left { &**b } else { &**a };
+                            if let Some(n) = resolve_int(other, &tree.constants) {
+                                let (lower, upper) = match (op, height_left) {
+                                    (146, true) => (Some(n), None),                    // HEIGHT >= n
+                                    (145, true) => (Some(n.saturating_add(1)), None),  // HEIGHT > n
+                                    (144, true) => (None, Some(n)), // HEIGHT <= n
+                                    (143, true) => (None, Some(n.saturating_sub(1))), // HEIGHT < n
+                                    (146, false) => (None, Some(n)), // n >= HEIGHT
+                                    (145, false) => (None, Some(n.saturating_sub(1))), // n > HEIGHT
+                                    (144, false) => (Some(n), None), // n <= HEIGHT
+                                    _ => (Some(n.saturating_add(1)), None), // n < HEIGHT
+                                };
+                                if let Some(v) = lower {
+                                    height_readings.insert((0, v));
+                                }
+                                if let Some(v) = upper {
+                                    height_readings.insert((1, v));
+                                }
+                            }
+                        }
+                    }
+                    _ => {}
+                }
             }
         }
     }
+
+    // The canonical P2PK tree: a single ProveDlog constant as the whole body,
+    // nothing segregated, no opcodes at all. Exact, not a pattern — checked
+    // before the opcode map moves into the census.
+    let p2pk_exact = provdlog == 1
+        && opcodes.is_empty()
+        && tree.constants.is_empty()
+        && matches!(
+            &tree.body,
+            Expr::Const {
+                val: SigmaValue::SigmaProp(SigmaBoolean::ProveDlog(_)),
+                ..
+            }
+        );
 
     let mut hit_list: Vec<(u8, usize)> = opcodes.into_iter().collect();
     hit_list.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
@@ -192,29 +356,85 @@ pub fn script_shape(tree: &ErgoTree, tx_token_ids: &BTreeSet<String>) -> ScriptS
         .collect();
 
     let mut inferences: Vec<InferenceDto> = Vec::new();
-    match provdlog {
-        0 => {}
-        1 => inferences.push(InferenceDto {
-            kind: "signature",
-            detail: "requires a signature: the tree carries one ProveDlog check".into(),
-            evidence: "1 ProveDlog constant in the tree".into(),
-        }),
-        n => inferences.push(InferenceDto {
-            kind: "multisig",
-            detail: format!(
-                "{} signature checks — the pattern of a multisig or threshold condition",
-                n
-            ),
-            evidence: format!("{} ProveDlog constants in the tree", n),
-        }),
-    };
-    if opcode_hits.iter().any(|h| h.opcode == 163) {
-        inferences.push(InferenceDto {
-            kind: "height-gate",
-            detail: "reads HEIGHT from the context — the pattern of a time lock or age check"
-                .into(),
-            evidence: "Height opcode (163) in the tree".into(),
-        });
+    if thresholds.is_empty() {
+        match provdlog {
+            0 => {}
+            1 if p2pk_exact => inferences.push(InferenceDto {
+                kind: "p2pk",
+                detail: "a plain single-key address: the whole script is one signature check"
+                    .into(),
+                evidence: "tree body is a single ProveDlog constant; no other constants or opcodes"
+                    .into(),
+                gloss: Some("with one signature alone".into()),
+            }),
+            1 => inferences.push(InferenceDto {
+                kind: "signature",
+                detail: "requires a signature: the tree carries one ProveDlog check".into(),
+                evidence: "1 ProveDlog constant in the tree".into(),
+                gloss: None,
+            }),
+            n => inferences.push(InferenceDto {
+                kind: "multisig",
+                detail: format!(
+                    "{} signature checks — the pattern of a multisig or threshold condition",
+                    n
+                ),
+                evidence: format!("{} ProveDlog constants in the tree", n),
+                gloss: None,
+            }),
+        }
+    } else {
+        // A resolved threshold subsumes the bare ProveDlog counts: saying
+        // "2 of 3 signatures" is what the bytes say; "3 signature checks"
+        // would under-report the condition it sits in.
+        for (bound, total) in thresholds.iter().take(4) {
+            inferences.push(InferenceDto {
+                kind: "threshold",
+                detail: format!(
+                    "requires {bound} of {total} signatures to spend — the tree's AtLeast condition"
+                ),
+                evidence: format!(
+                    "AtLeast opcode (152) with bound {bound} over a collection of {total} signature checks"
+                ),
+                gloss: Some(format!("with {bound} of these {total} signatures")),
+            });
+        }
+    }
+    if height_readings.is_empty() {
+        if opcode_hits.iter().any(|h| h.opcode == 163) {
+            inferences.push(InferenceDto {
+                kind: "height-gate",
+                detail: "reads HEIGHT from the context — the pattern of a time lock or age check"
+                    .into(),
+                evidence: "Height opcode (163) in the tree".into(),
+                gloss: None,
+            });
+        }
+    } else {
+        // A comparison with a constant block number says more than the bare
+        // fact that HEIGHT is read: which block opens or closes spending.
+        for (direction, value) in height_readings.iter().take(4) {
+            let shown = group_thousands(*value);
+            let (detail, gloss) = if *direction == 0 {
+                (
+                    format!("spendable from block {shown} onwards — the tree compares HEIGHT to {shown}"),
+                    format!("from block {shown} onwards"),
+                )
+            } else {
+                (
+                    format!(
+                        "spendable only until block {shown} — the tree compares HEIGHT to {shown}"
+                    ),
+                    format!("until block {shown}"),
+                )
+            };
+            inferences.push(InferenceDto {
+                kind: "height-gate",
+                detail,
+                evidence: "Height opcode (163) compared with a constant block number".into(),
+                gloss: Some(gloss),
+            });
+        }
     }
     if !registers.is_empty() {
         let list: Vec<String> = registers.iter().map(|r| format!("R{}", r)).collect();
@@ -224,6 +444,7 @@ pub fn script_shape(tree: &ErgoTree, tx_token_ids: &BTreeSet<String>) -> ScriptS
                 "reads box registers — data placed in registers can change what the script accepts"
                     .into(),
             evidence: format!("register reads: {}", list.join(", ")),
+            gloss: None,
         });
     }
     if !context_reads.is_empty() {
@@ -233,6 +454,7 @@ pub fn script_shape(tree: &ErgoTree, tx_token_ids: &BTreeSet<String>) -> ScriptS
             detail: "reads context variables — parameters supplied by the spending transaction"
                 .into(),
             evidence: format!("context reads: {}", list.join(", ")),
+            gloss: None,
         });
     }
     for (index, digest) in &token_references {
@@ -246,6 +468,7 @@ pub fn script_shape(tree: &ErgoTree, tx_token_ids: &BTreeSet<String>) -> ScriptS
                 "constant #{} is a 32-byte digest equal to a token id of this transaction",
                 index
             ),
+            gloss: None,
         });
     }
 
@@ -310,9 +533,270 @@ mod tests {
         // value, so it shows up as the signature inference, not as an opcode hit.
         assert!(shape.constants.is_empty());
         assert!(
-            shape.inferences.iter().any(|i| i.kind == "signature"),
-            "a ProveDlog constant must read as a signature requirement"
+            shape.inferences.iter().any(|i| i.kind == "p2pk"),
+            "the exact P2PK tree must read as a plain single-key address, got {:?}",
+            shape.inferences.iter().map(|i| i.kind).collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn an_exact_p2pk_tree_gets_its_own_value_carrying_reading() {
+        // The whole script is one signature check and nothing else: that is
+        // exact, not a pattern, so it gets its own kind and a gloss fragment
+        // the receipt can assemble into a plain sentence.
+        let full = format!("0008cd{}", "02".repeat(33));
+        let shape = shape_from_hex(&full, &BTreeSet::new()).expect("p2pk parses");
+        let p2pk: Vec<&InferenceDto> = shape
+            .inferences
+            .iter()
+            .filter(|i| i.kind == "p2pk")
+            .collect();
+        assert!(
+            !p2pk.is_empty(),
+            "the exact P2PK tree must read as p2pk, got {:?}",
+            shape.inferences.iter().map(|i| i.kind).collect::<Vec<_>>()
+        );
+        assert_eq!(
+            p2pk[0].gloss.as_deref(),
+            Some("with one signature alone"),
+            "the plain single-key reading must carry a gloss fragment"
+        );
+    }
+
+    fn prove_dlog() -> Expr {
+        Expr::Const {
+            tpe: SigmaType::SSigmaProp,
+            val: SigmaValue::SigmaProp(SigmaBoolean::ProveDlog(
+                ergo_primitives::group_element::GroupElement::from_bytes([2u8; 33]),
+            )),
+        }
+    }
+
+    fn int_const(n: i64) -> Expr {
+        Expr::Const {
+            tpe: SigmaType::SInt,
+            val: SigmaValue::Int(n as i32),
+        }
+    }
+
+    fn height() -> Expr {
+        Expr::Op(ergo_ser::opcode::IrNode {
+            opcode: 163,
+            payload: Payload::Zero,
+        })
+    }
+
+    fn op(opcode: u8, payload: Payload) -> Expr {
+        Expr::Op(ergo_ser::opcode::IrNode { opcode, payload })
+    }
+
+    fn shape_of(body: Expr, constants: Vec<(SigmaType, SigmaValue)>) -> ScriptShape {
+        let tree = ErgoTree {
+            version: 0,
+            has_size: false,
+            constant_segregation: !constants.is_empty(),
+            reserved_header_bits: 0,
+            constants,
+            body,
+        };
+        script_shape(&tree, &BTreeSet::new())
+    }
+
+    #[test]
+    fn an_atleast_threshold_reads_as_a_concrete_signature_count() {
+        // AtLeast(2, [k1, k2, k3]) with a constant bound: the tree says how
+        // many signatures open spending. That count is a fact about the bytes,
+        // so it carries a gloss fragment.
+        let coll = op(
+            0x83,
+            Payload::Three(
+                Box::new(prove_dlog()),
+                Box::new(prove_dlog()),
+                Box::new(prove_dlog()),
+            ),
+        );
+        let body = op(152, Payload::Two(Box::new(int_const(2)), Box::new(coll)));
+        let shape = shape_of(body, vec![]);
+        let threshold: Vec<&InferenceDto> = shape
+            .inferences
+            .iter()
+            .filter(|i| i.kind == "threshold")
+            .collect();
+        assert_eq!(threshold.len(), 1);
+        assert_eq!(
+            threshold[0].gloss.as_deref(),
+            Some("with 2 of these 3 signatures")
+        );
+        assert!(threshold[0].detail.contains("requires 2 of 3 signatures"));
+        assert!(
+            !shape
+                .inferences
+                .iter()
+                .any(|i| i.kind == "multisig" || i.kind == "signature"),
+            "a resolved threshold subsumes the bare ProveDlog counts"
+        );
+    }
+
+    #[test]
+    fn an_atleast_bound_from_a_segregated_constant_still_reads() {
+        // The bound may live in the constants table rather than inline.
+        let coll = op(
+            0x83,
+            Payload::Three(
+                Box::new(prove_dlog()),
+                Box::new(prove_dlog()),
+                Box::new(prove_dlog()),
+            ),
+        );
+        let body = op(
+            152,
+            Payload::Two(
+                Box::new(op(0x73, Payload::ConstPlaceholder { index: 0 })),
+                Box::new(coll),
+            ),
+        );
+        let shape = shape_of(body, vec![(SigmaType::SInt, SigmaValue::Int(3))]);
+        let threshold: Vec<&InferenceDto> = shape
+            .inferences
+            .iter()
+            .filter(|i| i.kind == "threshold")
+            .collect();
+        assert_eq!(threshold.len(), 1);
+        assert_eq!(
+            threshold[0].gloss.as_deref(),
+            Some("with 3 of these 3 signatures")
+        );
+    }
+
+    #[test]
+    fn an_atleast_bound_from_a_register_stays_unread() {
+        // A bound that is not a constant cannot be resolved; the reading must
+        // stay silent rather than guess a number.
+        let coll = op(
+            0x83,
+            Payload::Three(
+                Box::new(prove_dlog()),
+                Box::new(prove_dlog()),
+                Box::new(prove_dlog()),
+            ),
+        );
+        let body = op(
+            152,
+            Payload::Two(
+                Box::new(op(
+                    0x9e,
+                    Payload::ExtractRegisterAs {
+                        input: Box::new(int_const(1)),
+                        reg_id: 4,
+                        tpe: SigmaType::SInt,
+                    },
+                )),
+                Box::new(coll),
+            ),
+        );
+        let shape = shape_of(body, vec![]);
+        assert!(
+            !shape.inferences.iter().any(|i| i.kind == "threshold"),
+            "a register bound has no value to read"
+        );
+    }
+
+    #[test]
+    fn a_height_time_lock_reads_as_a_concrete_block() {
+        // HEIGHT >= 691234: spending opens at a block the bytes name.
+        let body = op(
+            146,
+            Payload::Two(Box::new(height()), Box::new(int_const(691_234))),
+        );
+        let shape = shape_of(body, vec![]);
+        let gates: Vec<&InferenceDto> = shape
+            .inferences
+            .iter()
+            .filter(|i| i.kind == "height-gate")
+            .collect();
+        assert_eq!(gates.len(), 1);
+        assert_eq!(
+            gates[0].gloss.as_deref(),
+            Some("from block 691,234 onwards")
+        );
+        assert!(gates[0]
+            .detail
+            .contains("spendable from block 691,234 onwards"));
+    }
+
+    #[test]
+    fn a_height_deadline_reads_as_a_concrete_block() {
+        // HEIGHT < 700000: spending closes at a block the bytes name.
+        let body = op(
+            143,
+            Payload::Two(Box::new(height()), Box::new(int_const(700_000))),
+        );
+        let shape = shape_of(body, vec![]);
+        let gates: Vec<&InferenceDto> = shape
+            .inferences
+            .iter()
+            .filter(|i| i.kind == "height-gate")
+            .collect();
+        assert_eq!(gates.len(), 1);
+        assert_eq!(gates[0].gloss.as_deref(), Some("until block 699,999"));
+    }
+
+    #[test]
+    fn a_reversed_height_comparison_is_normalised() {
+        // 691234 <= HEIGHT is HEIGHT >= 691234: the same time lock written
+        // with the operands the other way round.
+        let body = op(
+            144,
+            Payload::Two(Box::new(int_const(691_234)), Box::new(height())),
+        );
+        let shape = shape_of(body, vec![]);
+        let gates: Vec<&InferenceDto> = shape
+            .inferences
+            .iter()
+            .filter(|i| i.kind == "height-gate")
+            .collect();
+        assert_eq!(gates.len(), 1);
+        assert_eq!(
+            gates[0].gloss.as_deref(),
+            Some("from block 691,234 onwards")
+        );
+    }
+
+    #[test]
+    fn a_height_comparison_without_a_constant_stays_a_census_only_reading() {
+        // HEIGHT compared with a register, not a constant: no block number to
+        // name, so the reading keeps the generic presence note only.
+        let body = op(
+            146,
+            Payload::Two(
+                Box::new(height()),
+                Box::new(op(
+                    0x9e,
+                    Payload::ExtractRegisterAs {
+                        input: Box::new(int_const(1)),
+                        reg_id: 4,
+                        tpe: SigmaType::SInt,
+                    },
+                )),
+            ),
+        );
+        let shape = shape_of(body, vec![]);
+        let gates: Vec<&InferenceDto> = shape
+            .inferences
+            .iter()
+            .filter(|i| i.kind == "height-gate")
+            .collect();
+        assert_eq!(gates.len(), 1);
+        assert_eq!(gates[0].gloss, None);
+        assert!(gates[0].detail.contains("the pattern of a time lock"));
+    }
+
+    #[test]
+    fn block_numbers_in_readings_are_grouped_for_humans() {
+        assert_eq!(group_thousands(691_234), "691,234");
+        assert_eq!(group_thousands(999), "999");
+        assert_eq!(group_thousands(1_000_000), "1,000,000");
+        assert_eq!(group_thousands(-500), "-500");
     }
 
     #[test]

@@ -218,6 +218,21 @@ describe('txSummary', () => {
 		]);
 	});
 
+	it('states the concrete reading when the explorer has one', () => {
+		const script = box({ address: POOL, tree_hash: 'tree-pool', ergo_tree: '1999' });
+		const t = tx({ inputs: spend(script), outputs: [bob()] });
+		expect(
+			txSummary(
+				t,
+				null,
+				'It spends a contract the explorer reads below. Read from its structure, it allows spending with 2 of these 3 signatures — never executed.'
+			)
+		).toEqual([
+			'1 ERG moved from PoolSc…pppp to 9hBobb…bbbb.',
+			'It spends a contract the explorer reads below. Read from its structure, it allows spending with 2 of these 3 signatures — never executed.'
+		]);
+	});
+
 	it('never claims intent or ownership', () => {
 		const t = tx({ inputs: spend(alice()), outputs: [bob()] });
 		expect(txSummary(t).join(' ')).not.toMatch(/\b(paid|pays|sent|sends|owner|owns|wallet)\b/i);
