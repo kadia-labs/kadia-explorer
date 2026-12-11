@@ -1114,6 +1114,22 @@ export function handle(req: IncomingMessage, res: ServerResponse): void {
 							kind: 'signature',
 							detail: 'fixed mock reading: the panel is exercised, decoding is not',
 							evidence: 'mock fixture, not a decode of this tree'
+						},
+						// Two rows sharing one detail string on purpose: a real
+						// transaction once carried the same token id in two
+						// constants, and the panel's list key collided on the
+						// detail text, throwing the whole panel away. The key
+						// must stay stable (evidence-based) even when detail
+						// text repeats.
+						{
+							kind: 'token-reference',
+							detail: 'references token 0x00000000 … that this transaction moves or creates',
+							evidence: 'constant #0 is a 32-byte digest equal to a token id of this transaction'
+						},
+						{
+							kind: 'token-reference',
+							detail: 'references token 0x00000000 … that this transaction moves or creates',
+							evidence: 'constant #1 is a 32-byte digest equal to a token id of this transaction'
 						}
 					]
 				}

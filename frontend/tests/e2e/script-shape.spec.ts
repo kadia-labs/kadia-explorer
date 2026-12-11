@@ -23,4 +23,15 @@ test('the transaction page shows a script reading with its guesses labelled', as
 	await expect(panel).toContainText('decoded from bytes');
 	// The opcode census renders with the node's own names.
 	await expect(panel).toContainText('Height');
+	// Both token rows render inside the first tree: the mock serves two
+	// inferences sharing one detail string, the exact collision that once
+	// threw the panel away. Scoped to one tree's article because the mock
+	// repeats its fixed reading on every distinct tree of the transaction.
+	await expect(
+		panel
+			.locator('article')
+			.first()
+			.locator('.detail')
+			.filter({ hasText: 'references token 0x00000000' })
+	).toHaveCount(2);
 });
